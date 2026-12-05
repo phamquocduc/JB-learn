@@ -176,6 +176,230 @@ export function formatIntervalVi(state, intervalDays, learningMinutes) {
   return i18n.t('study:intervals.years', { value: years });
 }
 
+function computeStepHardMinutes(steps, stepIndex) {
+  if (stepIndex === 0 && steps.length >= 2) {
+    return Math.round((steps[0] + steps[1]) / 2);
+  }
+  if (stepIndex === 0 && steps.length === 1) {
+    return Math.max(1, Math.round(steps[0] * 1.5));
+  }
+  const idx = Math.min(stepIndex, steps.length - 1);
+  return steps[idx];
+}
+
+function createStepStateHandler({
+  stateName,
+  getSteps,
+  getBaseInterval = () => 0,
+  getGraduatingInterval = (ctx) => ctx.cfg.graduatingIntervalDays,
+  getGraduatedStatus = () => 'remembered',
+  onEasy,
+}) {
+  return {
+    1(ctx) {
+      const mins = getSteps(ctx)[0];
+      return {
+        state: stateName,
+        status: 'learned',
+        step_index: 0,
+        interval: getBaseInterval(ctx),
+        learning_minutes: mins,
+        dueAt: new Date(ctx.nowDt.getTime() + mins * 60000),
+      };
+    },
+    2(ctx) {
+      const mins = computeStepHardMinutes(getSteps(ctx), ctx.stepIndex);
+      return {
+        state: stateName,
+        status: 'learned',
+        step_index: ctx.stepIndex,
+        interval: getBaseInterval(ctx),
+        learning_minutes: mins,
+        dueAt: new Date(ctx.nowDt.getTime() + mins * 60000),
+      };
+    },
+    3(ctx) {
+      const steps = getSteps(ctx);
+      const nextStep = ctx.stepIndex + 1;
+      if (nextStep < steps.length) {
+        const mins = steps[nextStep];
+        return {
+          state: stateName,
+          status: 'remembered',
+          step_index: nextStep,
+          interval: getBaseInterval(ctx),
+          learning_minutes: mins,
+          dueAt: new Date(ctx.nowDt.getTime() + mins * 60000),
+        };
+      }
+      const nextInterval = getGraduatingInterval(ctx);
+      return {
+        state: 'review',
+        status: getGraduatedStatus(ctx, nextInterval),
+        step_index: 0,
+        interval: nextInterval,
+        learning_minutes: 0,
+        dueAt: new Date(ctx.nowDt.getTime() + nextInterval * 86400000),
+      };
+    },
+    4: onEasy,
+  };
+}
+
+const learningStateHandler = createStepStateHandler({
+  stateName: 'learning',
+  getSteps: (ctx) => ctx.cfg.learningStepsMinutes,
+  onEasy(ctx) {
+    const nextInterval = ctx.cfg.easyIntervalDays;
+    return {
+      state: 'review',
+      status: 'mastered',
+      step_index: 0,
+      interval: nextInterval,
+      learning_minutes: 0,
+      dueAt: new Date(ctx.nowDt.getTime() + nextInterval * 86400000),
+    };
+  },
+});
+
+const relearningStateHandler = createStepStateHandler({
+  stateName: 'relearning',
+  getSteps: (ctx) => ctx.cfg.relearningStepsMinutes,
+  getBaseInterval: (ctx) => Math.max(ctx.cfg.minimumLapseIntervalDays, ctx.interval),
+  getGraduatingInterval: (ctx) =>
+    Math.max(ctx.cfg.minimumLapseIntervalDays, ctx.interval),
+  getGraduatedStatus: (ctx, nextInterval) =>
+    nextInterval >= ctx.cfg.matureIntervalDays ? 'mastered' : 'remembered',
+  onEasy(ctx) {
+    const nextInterval = Math.min(
+      ctx.cfg.maxIntervalDays,
+      Math.max(ctx.cfg.easyIntervalDays, ctx.interval + 1)
+    );
+    return {
+      state: 'review',
+      status: 'mastered',
+      step_index: 0,
+      interval: nextInterval,
+      learning_minutes: 0,
+      dueAt: new Date(ctx.nowDt.getTime() + nextInterval * 86400000),
+    };
+  },
+});
+
+function computeDaysLate(cur, nowDt) {
+  const prevDue = toDate(cur.due_at);
+  if (prevDue && nowDt.getTime() > prevDue.getTime()) {
+    return Math.max(0, (nowDt.getTime() - prevDue.getTime()) / 86400000);
+  }
+  return 0;
+}
+
+const reviewStateHandler = {
+  1(ctx) {
+    const prevIvl = Math.max(1, ctx.interval);
+    const easeFactor = Math.max(
+      ctx.cfg.minimumEase,
+      Math.round((ctx.easeFactor - 0.2) * 10000) / 10000
+    );
+    const nextInterval = Math.max(
+      ctx.cfg.minimumLapseIntervalDays,
+      Math.round(prevIvl * ctx.cfg.lapseNewIntervalFactor)
+    );
+    const mins = ctx.cfg.relearningStepsMinutes[0];
+    return {
+      state: 'relearning',
+      status: 'learned',
+      step_index: 0,
+      interval: nextInterval,
+      learning_minutes: mins,
+      easeFactor,
+      lapses: ctx.lapses + 1,
+      dueAt: new Date(ctx.nowDt.getTime() + mins * 60000),
+    };
+  },
+  2(ctx) {
+    const prevIvl = Math.max(1, ctx.interval);
+    const easeFactor = Math.max(
+      ctx.cfg.minimumEase,
+      Math.round((ctx.easeFactor - 0.15) * 10000) / 10000
+    );
+    const hardIvl = Math.max(
+      prevIvl + 1,
+      Math.round(prevIvl * ctx.cfg.hardFactor)
+    );
+    const nextInterval = Math.min(ctx.cfg.maxIntervalDays, hardIvl);
+    return {
+      state: 'review',
+      status: 'learned',
+      step_index: 0,
+      interval: nextInterval,
+      learning_minutes: 0,
+      easeFactor,
+      dueAt: new Date(ctx.nowDt.getTime() + nextInterval * 86400000),
+    };
+  },
+  3(ctx) {
+    const prevIvl = Math.max(1, ctx.interval);
+    const daysLate = computeDaysLate(ctx.cur, ctx.nowDt);
+    const hardIvl = Math.max(
+      prevIvl + 1,
+      Math.round(prevIvl * ctx.cfg.hardFactor)
+    );
+    const goodIvl = Math.max(
+      hardIvl,
+      Math.round((prevIvl + daysLate / 2) * ctx.easeFactor)
+    );
+    const nextInterval = Math.min(ctx.cfg.maxIntervalDays, goodIvl);
+    return {
+      state: 'review',
+      status:
+        nextInterval >= ctx.cfg.matureIntervalDays ? 'mastered' : 'remembered',
+      step_index: 0,
+      interval: nextInterval,
+      learning_minutes: 0,
+      dueAt: new Date(ctx.nowDt.getTime() + nextInterval * 86400000),
+    };
+  },
+  4(ctx) {
+    const prevIvl = Math.max(1, ctx.interval);
+    const daysLate = computeDaysLate(ctx.cur, ctx.nowDt);
+    const oldEase = ctx.easeFactor;
+    const easeFactor = Math.max(
+      ctx.cfg.minimumEase,
+      Math.round((oldEase + 0.15) * 10000) / 10000
+    );
+    const hardIvl = Math.max(
+      prevIvl + 1,
+      Math.round(prevIvl * ctx.cfg.hardFactor)
+    );
+    const goodIvl = Math.max(
+      hardIvl,
+      Math.round((prevIvl + daysLate / 2) * oldEase)
+    );
+    const easyIvl = Math.max(
+      goodIvl + 1,
+      Math.round((prevIvl + daysLate) * easeFactor * ctx.cfg.easyBonus)
+    );
+    const nextInterval = Math.min(ctx.cfg.maxIntervalDays, easyIvl);
+    return {
+      state: 'review',
+      status: 'mastered',
+      step_index: 0,
+      interval: nextInterval,
+      learning_minutes: 0,
+      easeFactor,
+      dueAt: new Date(ctx.nowDt.getTime() + nextInterval * 86400000),
+    };
+  },
+};
+
+const SRS_STATE_HANDLERS = Object.freeze({
+  new: learningStateHandler,
+  learning: learningStateHandler,
+  relearning: relearningStateHandler,
+  review: reviewStateHandler,
+});
+
 export function scheduleCardReview(currentRaw, rating, now = new Date()) {
   const ratingNum = normalizeRating(rating);
   if (ratingNum === 0) {
@@ -188,231 +412,37 @@ export function scheduleCardReview(currentRaw, rating, now = new Date()) {
 
   const nowDt = toDate(now) || new Date();
   const cur = normalizeSrsState(currentRaw);
-  const cfg = ANKI_DEFAULT_CONFIG;
-
-  const state = cur.state;
-  const stepIndex = cur.step_index;
-  const interval = cur.interval;
-  let easeFactor = cur.ease_factor;
-  const repetitions = cur.repetitions + 1;
-  let lapses = cur.lapses;
-  const learningSteps = cfg.learningStepsMinutes;
-  const relearningSteps = cfg.relearningStepsMinutes;
-
-  let nextState = 'learning';
-  let nextStatus = 'learned';
-  let nextStep = 0;
-  let nextInterval = 0;
-  let nextLearningMins = 0;
-  let dueAt = nowDt;
-
-  if (state === 'new' || state === 'learning') {
-    if (ratingNum === 1) {
-      nextState = 'learning';
-      nextStep = 0;
-      nextLearningMins = learningSteps[0];
-      nextInterval = 0;
-      dueAt = new Date(nowDt.getTime() + nextLearningMins * 60000);
-      nextStatus = 'learned';
-    } else if (ratingNum === 2) {
-      nextState = 'learning';
-      nextStep = stepIndex;
-      if (stepIndex === 0 && learningSteps.length >= 2) {
-        nextLearningMins = Math.round(
-          (learningSteps[0] + learningSteps[1]) / 2
-        );
-      } else if (stepIndex === 0 && learningSteps.length === 1) {
-        nextLearningMins = Math.max(1, Math.round(learningSteps[0] * 1.5));
-      } else {
-        const idx = Math.min(stepIndex, learningSteps.length - 1);
-        nextLearningMins = learningSteps[idx];
-      }
-      nextInterval = 0;
-      dueAt = new Date(nowDt.getTime() + nextLearningMins * 60000);
-      nextStatus = 'learned';
-    } else if (ratingNum === 3) {
-      const nextStepCandidate = stepIndex + 1;
-      if (nextStepCandidate < learningSteps.length) {
-        nextState = 'learning';
-        nextStep = nextStepCandidate;
-        nextLearningMins = learningSteps[nextStep];
-        nextInterval = 0;
-        dueAt = new Date(nowDt.getTime() + nextLearningMins * 60000);
-        nextStatus = 'remembered';
-      } else {
-        nextState = 'review';
-        nextStep = 0;
-        nextLearningMins = 0;
-        nextInterval = cfg.graduatingIntervalDays;
-        dueAt = new Date(nowDt.getTime() + nextInterval * 86400000);
-        nextStatus = 'remembered';
-      }
-    } else {
-      // 4 = Easy
-      nextState = 'review';
-      nextStep = 0;
-      nextLearningMins = 0;
-      nextInterval = cfg.easyIntervalDays;
-      dueAt = new Date(nowDt.getTime() + nextInterval * 86400000);
-      nextStatus = 'mastered';
-    }
-  } else if (state === 'relearning') {
-    if (ratingNum === 1) {
-      nextState = 'relearning';
-      nextStep = 0;
-      nextLearningMins = relearningSteps[0];
-      nextInterval = Math.max(cfg.minimumLapseIntervalDays, interval);
-      dueAt = new Date(nowDt.getTime() + nextLearningMins * 60000);
-      nextStatus = 'learned';
-    } else if (ratingNum === 2) {
-      nextState = 'relearning';
-      nextStep = stepIndex;
-      if (stepIndex === 0 && relearningSteps.length >= 2) {
-        nextLearningMins = Math.round(
-          (relearningSteps[0] + relearningSteps[1]) / 2
-        );
-      } else if (stepIndex === 0 && relearningSteps.length === 1) {
-        nextLearningMins = Math.max(1, Math.round(relearningSteps[0] * 1.5));
-      } else {
-        const idx = Math.min(stepIndex, relearningSteps.length - 1);
-        nextLearningMins = relearningSteps[idx];
-      }
-      nextInterval = Math.max(cfg.minimumLapseIntervalDays, interval);
-      dueAt = new Date(nowDt.getTime() + nextLearningMins * 60000);
-      nextStatus = 'learned';
-    } else if (ratingNum === 3) {
-      const nextStepCandidate = stepIndex + 1;
-      if (nextStepCandidate < relearningSteps.length) {
-        nextState = 'relearning';
-        nextStep = nextStepCandidate;
-        nextLearningMins = relearningSteps[nextStep];
-        nextInterval = Math.max(cfg.minimumLapseIntervalDays, interval);
-        dueAt = new Date(nowDt.getTime() + nextLearningMins * 60000);
-        nextStatus = 'remembered';
-      } else {
-        nextState = 'review';
-        nextStep = 0;
-        nextLearningMins = 0;
-        nextInterval = Math.max(cfg.minimumLapseIntervalDays, interval);
-        dueAt = new Date(nowDt.getTime() + nextInterval * 86400000);
-        nextStatus =
-          nextInterval >= cfg.matureIntervalDays ? 'mastered' : 'remembered';
-      }
-    } else {
-      // 4 = Easy
-      nextState = 'review';
-      nextStep = 0;
-      nextLearningMins = 0;
-      nextInterval = Math.min(
-        cfg.maxIntervalDays,
-        Math.max(cfg.easyIntervalDays, interval + 1)
-      );
-      dueAt = new Date(nowDt.getTime() + nextInterval * 86400000);
-      nextStatus = 'mastered';
-    }
-  } else {
-    // state === 'review'
-    const prevIvl = Math.max(1, interval);
-    let daysLate = 0;
-    const prevDue = toDate(cur.due_at);
-    if (prevDue && nowDt.getTime() > prevDue.getTime()) {
-      daysLate = Math.max(
-        0,
-        (nowDt.getTime() - prevDue.getTime()) / 86400000
-      );
-    }
-
-    if (ratingNum === 1) {
-      nextState = 'relearning';
-      nextStep = 0;
-      lapses += 1;
-      easeFactor = Math.max(
-        cfg.minimumEase,
-        Math.round((easeFactor - 0.2) * 10000) / 10000
-      );
-      nextInterval = Math.max(
-        cfg.minimumLapseIntervalDays,
-        Math.round(prevIvl * cfg.lapseNewIntervalFactor)
-      );
-      nextLearningMins = relearningSteps[0];
-      dueAt = new Date(nowDt.getTime() + nextLearningMins * 60000);
-      nextStatus = 'learned';
-    } else if (ratingNum === 2) {
-      nextState = 'review';
-      nextStep = 0;
-      nextLearningMins = 0;
-      easeFactor = Math.max(
-        cfg.minimumEase,
-        Math.round((easeFactor - 0.15) * 10000) / 10000
-      );
-      const hardIvl = Math.max(
-        prevIvl + 1,
-        Math.round(prevIvl * cfg.hardFactor)
-      );
-      nextInterval = Math.min(cfg.maxIntervalDays, hardIvl);
-      dueAt = new Date(nowDt.getTime() + nextInterval * 86400000);
-      nextStatus = 'learned';
-    } else if (ratingNum === 3) {
-      nextState = 'review';
-      nextStep = 0;
-      nextLearningMins = 0;
-      const hardIvl = Math.max(
-        prevIvl + 1,
-        Math.round(prevIvl * cfg.hardFactor)
-      );
-      const goodIvl = Math.max(
-        hardIvl,
-        Math.round((prevIvl + daysLate / 2) * easeFactor)
-      );
-      nextInterval = Math.min(cfg.maxIntervalDays, goodIvl);
-      dueAt = new Date(nowDt.getTime() + nextInterval * 86400000);
-      nextStatus =
-        nextInterval >= cfg.matureIntervalDays ? 'mastered' : 'remembered';
-    } else {
-      // 4 = Easy
-      nextState = 'review';
-      nextStep = 0;
-      nextLearningMins = 0;
-      const oldEase = easeFactor;
-      easeFactor = Math.max(
-        cfg.minimumEase,
-        Math.round((easeFactor + 0.15) * 10000) / 10000
-      );
-      const hardIvl = Math.max(
-        prevIvl + 1,
-        Math.round(prevIvl * cfg.hardFactor)
-      );
-      const goodIvl = Math.max(
-        hardIvl,
-        Math.round((prevIvl + daysLate / 2) * oldEase)
-      );
-      const easyIvl = Math.max(
-        goodIvl + 1,
-        Math.round((prevIvl + daysLate) * easeFactor * cfg.easyBonus)
-      );
-      nextInterval = Math.min(cfg.maxIntervalDays, easyIvl);
-      dueAt = new Date(nowDt.getTime() + nextInterval * 86400000);
-      nextStatus = 'mastered';
-    }
-  }
+  const ctx = {
+    cur,
+    nowDt,
+    cfg: ANKI_DEFAULT_CONFIG,
+    stepIndex: cur.step_index,
+    interval: cur.interval,
+    easeFactor: cur.ease_factor,
+    lapses: cur.lapses,
+  };
+  const stateHandler = SRS_STATE_HANDLERS[cur.state] || learningStateHandler;
+  const transition = stateHandler[ratingNum](ctx);
+  const finalEase = transition.easeFactor ?? ctx.easeFactor;
+  const finalLapses = transition.lapses ?? ctx.lapses;
 
   return {
-    state: nextState,
-    status: nextStatus,
-    step_index: nextStep,
-    interval: nextInterval,
-    learning_minutes: nextLearningMins,
-    ease_factor: Math.round(easeFactor * 10000) / 10000,
-    repetitions,
-    lapses,
-    due_at: dueAt.toISOString(),
+    state: transition.state,
+    status: transition.status,
+    step_index: transition.step_index,
+    interval: transition.interval,
+    learning_minutes: transition.learning_minutes,
+    ease_factor: Math.round(finalEase * 10000) / 10000,
+    repetitions: cur.repetitions + 1,
+    lapses: finalLapses,
+    due_at: transition.dueAt.toISOString(),
     last_reviewed_at: nowDt.toISOString(),
     last_rating: ratingNum,
     is_due: false,
     interval_display: formatIntervalVi(
-      nextState,
-      nextInterval,
-      nextLearningMins
+      transition.state,
+      transition.interval,
+      transition.learning_minutes
     ),
   };
 }

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   ChevronLeftIcon,
@@ -22,12 +22,8 @@ import {
   getEffectiveCardStatus,
   parseExamples,
 } from '../constants/cards';
-import {
-  isCardDue,
-  isValidStudyRating,
-  precomputeNextStudyPlan,
-  resolveStudyTransition,
-} from '../services/ankiScheduler';
+import { isCardDue } from '../services/ankiScheduler';
+import { useStudyNavigation } from '../hooks/useStudyNavigation';
 
 const SLIDE_CLASS_MAP = {
   'out-left': 'flashcard-slide-out-left',
@@ -53,83 +49,7 @@ export default function FlashcardView({
   const [isFlipped, setIsFlipped] = useState(false);
   const [suppressFlipTransition, setSuppressFlipTransition] = useState(false);
   const [slidePhase, setSlidePhase] = useState(null);
-  const [returnState, setReturnState] = useState(() => ({
-    baseProp: initialReturnCardId,
-    value: initialReturnCardId,
-  }));
-  const [skippedDueIds, setSkippedDueIds] = useState([]);
   const slideInTimerRef = useRef(null);
-  const returnCardIdRef = useRef(initialReturnCardId);
-  const skippedDueIdsRef = useRef([]);
-  const pendingNextCardIdRef = useRef(null);
-  const srsMapRef = useRef(srsMap);
-
-  const effectiveReturnCardId =
-    returnState.baseProp === initialReturnCardId
-      ? returnState.value
-      : initialReturnCardId;
-
-  const setReturnCardId = useCallback(
-    (nextVal) => {
-      setReturnState({ baseProp: initialReturnCardId, value: nextVal });
-    },
-    [initialReturnCardId]
-  );
-
-  useEffect(() => {
-    srsMapRef.current = srsMap;
-  }, [srsMap]);
-
-  useEffect(() => {
-    returnCardIdRef.current = effectiveReturnCardId;
-  }, [effectiveReturnCardId]);
-  const activeIndex =
-    cards.length === 0 ? 0 : Math.min(currentIndex, cards.length - 1);
-  const currentCard = cards[activeIndex] || cards[0] || null;
-  const currentCardId = currentCard?.id ?? null;
-  const cardsRef = useRef(cards);
-  useEffect(() => {
-    cardsRef.current = cards;
-  }, [cards]);
-
-  // Pre-compute the next study card plan in advance whenever deck, SRS state, or current position updates
-  const precomputedPlan = useMemo(
-    () =>
-      precomputeNextStudyPlan(
-        cards,
-        srsMap,
-        activeIndex,
-        currentCardId,
-        {
-          returnCardId: effectiveReturnCardId,
-          excludedDueCardIds: skippedDueIds,
-        }
-      ),
-    [cards, srsMap, activeIndex, currentCardId, effectiveReturnCardId, skippedDueIds]
-  );
-  const precomputedPlanRef = useRef(precomputedPlan);
-  useEffect(() => {
-    precomputedPlanRef.current = precomputedPlan;
-  }, [precomputedPlan]);
-
-  // Keep index aligned with target card ID if a status filter removes the rated card from `cards`
-  useEffect(() => {
-    if (pendingNextCardIdRef.current != null) {
-      const targetId = pendingNextCardIdRef.current;
-      pendingNextCardIdRef.current = null;
-      if (
-        cards.length > 0 &&
-        String(cards[activeIndex]?.id) !== String(targetId)
-      ) {
-        const idx = cards.findIndex((c) => String(c.id) === String(targetId));
-        if (idx >= 0) {
-          onIndexChange?.(idx, targetId);
-        } else {
-          onIndexChange?.(0, cards[0]?.id ?? null);
-        }
-      }
-    }
-  }, [cards, activeIndex, onIndexChange]);
 
   const clearSlideTimers = useCallback(() => {
     if (slideInTimerRef.current) {
@@ -145,33 +65,11 @@ export default function FlashcardView({
     setIsFlipped((prev) => !prev);
   }, []);
 
-  // Immediately bring up the next card on screen without any pre-change delay
-  const applyImmediateCardChange = useCallback(
-    (
-      targetIndex,
-      targetCardId = null,
-      direction = 'next',
-      nextReturnCardId = undefined
-    ) => {
-      const latestCards = cardsRef.current;
-      if (!latestCards || latestCards.length === 0) return;
+  const handleBeforeNavigate = useCallback(
+    ({ direction }) => {
       clearSlideTimers();
-
-      let resolvedIdx = targetIndex;
-      if (targetCardId != null) {
-        const foundIdx = latestCards.findIndex(
-          (c) => String(c.id) === String(targetCardId)
-        );
-        if (foundIdx >= 0) {
-          resolvedIdx = foundIdx;
-        }
-      }
-      resolvedIdx = Math.max(0, Math.min(resolvedIdx, latestCards.length - 1));
-
-      pendingNextCardIdRef.current = targetCardId;
       setSuppressFlipTransition(true);
       setIsFlipped(false);
-      onIndexChange?.(resolvedIdx, targetCardId, nextReturnCardId);
 
       const inPhase = direction === 'prev' ? 'in-left' : 'in-right';
       setSlidePhase(inPhase);
@@ -181,152 +79,25 @@ export default function FlashcardView({
         setSuppressFlipTransition(false);
       }, 180);
     },
-    [clearSlideTimers, onIndexChange]
+    [clearSlideTimers]
   );
 
-  const handleNext = useCallback(() => {
-    if (cards.length === 0) return;
-    const transition = resolveStudyTransition(
-      precomputedPlan,
-      'next',
-      cards,
-      srsMapRef.current,
-      activeIndex,
-      currentCardId,
-      {
-        returnCardId: returnCardIdRef.current,
-        excludedDueCardIds: skippedDueIdsRef.current,
-      }
-    );
-    skippedDueIdsRef.current = transition.nextSkippedDueIds;
-    setSkippedDueIds(transition.nextSkippedDueIds);
-    returnCardIdRef.current = transition.resumeCardId;
-    setReturnCardId(transition.resumeCardId);
-    applyImmediateCardChange(
-      transition.targetIndex,
-      transition.targetCardId,
-      'next',
-      transition.resumeCardId
-    );
-  }, [
-    cards,
+  const {
     activeIndex,
-    currentCardId,
-    precomputedPlan,
-    applyImmediateCardChange,
-    setReturnCardId,
-  ]);
-
-  const handlePrev = useCallback(() => {
-    if (cards.length === 0) return;
-    const transition = resolveStudyTransition(
-      precomputedPlan,
-      'prev',
-      cards,
-      srsMapRef.current,
-      activeIndex,
-      currentCardId,
-      {
-        returnCardId: returnCardIdRef.current,
-        excludedDueCardIds: skippedDueIdsRef.current,
-      }
-    );
-    skippedDueIdsRef.current = transition.nextSkippedDueIds;
-    setSkippedDueIds(transition.nextSkippedDueIds);
-    returnCardIdRef.current = transition.resumeCardId;
-    setReturnCardId(transition.resumeCardId);
-    applyImmediateCardChange(
-      transition.targetIndex,
-      transition.targetCardId,
-      transition.hasDueLearningCard ? 'next' : 'prev',
-      transition.resumeCardId
-    );
-  }, [
+    currentCard,
+    handleNext,
+    handlePrev,
+    handleShuffle,
+    handleRate,
+  } = useStudyNavigation({
     cards,
-    activeIndex,
-    currentCardId,
-    precomputedPlan,
-    applyImmediateCardChange,
-    setReturnCardId,
-  ]);
-
-  const handleShuffle = useCallback(() => {
-    if (cards.length <= 1) return;
-    const transition = resolveStudyTransition(
-      precomputedPlan,
-      'shuffle',
-      cards,
-      srsMapRef.current,
-      activeIndex,
-      currentCardId,
-      {
-        returnCardId: returnCardIdRef.current,
-        excludedDueCardIds: skippedDueIdsRef.current,
-      }
-    );
-    skippedDueIdsRef.current = transition.nextSkippedDueIds;
-    setSkippedDueIds(transition.nextSkippedDueIds);
-    returnCardIdRef.current = transition.resumeCardId;
-    setReturnCardId(transition.resumeCardId);
-    applyImmediateCardChange(
-      transition.targetIndex,
-      transition.targetCardId,
-      'next',
-      transition.resumeCardId
-    );
-  }, [
-    cards,
-    activeIndex,
-    currentCardId,
-    precomputedPlan,
-    applyImmediateCardChange,
-    setReturnCardId,
-  ]);
-
-  const handleRate = useCallback(
-    (nextRating) => {
-      if (!currentCardId) return;
-      const preRatePlan = precomputedPlanRef.current || precomputedPlan;
-      const result = onStatusChange?.(currentCardId, nextRating);
-      const latestSrsMap = result?.srsMap || srsMapRef.current || srsMap;
-      srsMapRef.current = latestSrsMap;
-
-      if (isValidStudyRating(nextRating) && cards.length > 0) {
-        const transition = resolveStudyTransition(
-          preRatePlan,
-          'rate',
-          cards,
-          latestSrsMap,
-          activeIndex,
-          currentCardId,
-          {
-            returnCardId: returnCardIdRef.current,
-            excludedDueCardIds: [],
-          }
-        );
-        skippedDueIdsRef.current = [];
-        setSkippedDueIds([]);
-        returnCardIdRef.current = transition.resumeCardId;
-        setReturnCardId(transition.resumeCardId);
-        applyImmediateCardChange(
-          transition.targetIndex,
-          transition.targetCardId,
-          'next',
-          transition.resumeCardId
-        );
-      }
-    },
-    [
-      currentCardId,
-      cards,
-      activeIndex,
-      precomputedPlan,
-      onStatusChange,
-      srsMap,
-      applyImmediateCardChange,
-      setReturnCardId,
-    ]
-  );
+    currentIndex,
+    srsMap,
+    initialReturnCardId,
+    onIndexChange,
+    onStatusChange,
+    onNavigate: handleBeforeNavigate,
+  });
 
   useEffect(() => {
     if (disabledShortcuts) return;

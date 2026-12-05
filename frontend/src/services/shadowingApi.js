@@ -1,161 +1,94 @@
-import i18n, { getActiveLanguage } from '../i18n';
-import { getStoredToken } from './api';
+import { buildQuery, httpRequest, serializeBody } from './httpClient';
 
-const API_BASE = import.meta.env.VITE_API_URL || '/api';
+const SHADOWING_ERROR_OPTS = {
+  preferErrorField: true,
+  includeFieldKeys: true,
+};
 
-function extractErrorMessage(val) {
-  if (!val) return '';
-  if (typeof val === 'string') return val;
-  if (Array.isArray(val)) {
-    return val
-      .map((item) => extractErrorMessage(item))
-      .filter(Boolean)
-      .join(' ');
-  }
-  if (typeof val === 'object') {
-    return Object.entries(val)
-      .map(([k, v]) => {
-        const msg = extractErrorMessage(v);
-        return msg ? `${k}: ${msg}` : '';
-      })
-      .filter(Boolean)
-      .join('; ');
-  }
-  return String(val);
-}
-
-async function request(endpoint, options = {}) {
-  const isFormData = options.body instanceof FormData;
-  const headers = {
-    ...(isFormData ? {} : { 'Content-Type': 'application/json' }),
-    'Accept-Language': getActiveLanguage(),
-    ...(options.headers || {}),
-  };
-
-  const token = getStoredToken();
-  if (token) {
-    headers.Authorization = `Token ${token}`;
-  }
-
-  const response = await fetch(`${API_BASE}${endpoint}`, {
+function shadowingRequest(endpoint, options = {}) {
+  return httpRequest(endpoint, {
     ...options,
-    headers,
+    errorOptions: SHADOWING_ERROR_OPTS,
   });
-
-  if (response.status === 204) {
-    return null;
-  }
-
-  let data;
-  try {
-    data = await response.json();
-  } catch {
-    data = null;
-  }
-
-  if (!response.ok) {
-    let errorMessage = i18n.t('errors:httpFallback', { status: response.status });
-    if (data) {
-      if (typeof data.error === 'string') {
-        errorMessage = data.error;
-      } else if (typeof data.detail === 'string') {
-        errorMessage = data.detail;
-      } else if (Array.isArray(data.non_field_errors)) {
-        errorMessage = data.non_field_errors.join(' ');
-      } else {
-        const extracted = extractErrorMessage(data);
-        if (extracted) {
-          errorMessage = extracted;
-        }
-      }
-    }
-    const error = new Error(errorMessage);
-    error.status = response.status;
-    error.data = data;
-    throw error;
-  }
-
-  return data;
 }
 
 export async function fetchShadowingVideos(params = {}) {
-  const query = new URLSearchParams();
-  if (params.topic) query.append('topic', params.topic);
-  if (params.level) query.append('level', params.level);
-  if (params.media_source) query.append('media_source', params.media_source);
-  if (params.mine) query.append('mine', 'true');
-  if (params.search) query.append('search', params.search);
-
-  const queryString = query.toString();
-  return request(`/shadowing/videos/${queryString ? `?${queryString}` : ''}`, {
+  const qs = buildQuery({
+    topic: params.topic,
+    level: params.level,
+    media_source: params.media_source,
+    mine: params.mine ? 'true' : '',
+    search: params.search,
+  });
+  return shadowingRequest(`/shadowing/videos/${qs}`, {
     method: 'GET',
   });
 }
 
 export async function fetchShadowingVideo(id) {
-  return request(`/shadowing/videos/${id}/`, {
+  return shadowingRequest(`/shadowing/videos/${id}/`, {
     method: 'GET',
   });
 }
 
 export async function createShadowingVideo(data) {
-  const isFormData = data instanceof FormData;
-  return request('/shadowing/videos/', {
+  return shadowingRequest('/shadowing/videos/', {
     method: 'POST',
-    body: isFormData ? data : JSON.stringify(data),
+    body: serializeBody(data),
   });
 }
 
 export async function updateShadowingVideo(id, data) {
-  const isFormData = data instanceof FormData;
-  return request(`/shadowing/videos/${id}/`, {
+  return shadowingRequest(`/shadowing/videos/${id}/`, {
     method: 'PATCH',
-    body: isFormData ? data : JSON.stringify(data),
+    body: serializeBody(data),
   });
 }
 
 export async function deleteShadowingVideo(id) {
-  return request(`/shadowing/videos/${id}/`, {
+  return shadowingRequest(`/shadowing/videos/${id}/`, {
     method: 'DELETE',
   });
 }
 
 export async function fetchShadowingTopics() {
-  return request('/shadowing/topics/', {
+  return shadowingRequest('/shadowing/topics/', {
     method: 'GET',
   });
 }
 
 export async function extractTranscript(data) {
-  const isFormData = data instanceof FormData;
-  return request('/shadowing/videos/extract_transcript/', {
+  return shadowingRequest('/shadowing/videos/extract_transcript/', {
     method: 'POST',
-    body: isFormData ? data : JSON.stringify(data),
+    body: serializeBody(data),
   });
 }
 
 export async function fetchVideoProgress(id) {
-  return request(`/shadowing/videos/${id}/progress/`, {
+  return shadowingRequest(`/shadowing/videos/${id}/progress/`, {
     method: 'GET',
   });
 }
 
 export async function updateVideoProgress(id, payload) {
-  return request(`/shadowing/videos/${id}/progress/`, {
+  return shadowingRequest(`/shadowing/videos/${id}/progress/`, {
     method: 'POST',
     body: JSON.stringify(payload),
   });
 }
 
 export async function fetchCloudinarySignature(params = {}) {
-  const query = new URLSearchParams(params).toString();
-  return request(`/shadowing/videos/cloudinary_signature/${query ? `?${query}` : ''}`, {
+  const qs = buildQuery(params);
+  return shadowingRequest(`/shadowing/videos/cloudinary_signature/${qs}`, {
     method: 'GET',
   });
 }
 
 export function uploadDirectToCloudinary(file, { onProgress } = {}) {
-  return fetchCloudinarySignature({ folder: 'shadowing_media', resource_type: 'auto' }).then((sig) => {
+  return fetchCloudinarySignature({
+    folder: 'shadowing_media',
+    resource_type: 'auto',
+  }).then((sig) => {
     if (!sig?.configured) {
       throw new Error(
         sig?.detail ||

@@ -1,7 +1,7 @@
 import csv
 from collections import defaultdict, deque
 from pathlib import Path
-from typing import Optional
+from typing import Any, Optional
 
 from django.conf import settings
 from django.db import transaction
@@ -100,109 +100,67 @@ def export_expanded_grammar_to_csv() -> int:
     return len(all_rows)
 
 
+N3_VOCAB_CSV_FIELDS = [
+    "STT",
+    "Bài",
+    "Từ Vựng",
+    "Cách Đọc",
+    "Ý Nghĩa",
+    "Cách Chia / Nối Thể",
+    "Ghi Chú",
+    "Ví Dụ Minh Họa",
+    "Nguồn",
+]
+
+
+def _export_n3_vocab_records_to_csv(records: list[tuple], csv_path: Path) -> int:
+    """Shared template helper exporting N3 tuple datasets to standardized CSV."""
+    csv_path.parent.mkdir(parents=True, exist_ok=True)
+    with csv_path.open(mode="w", encoding="utf-8-sig", newline="") as f:
+        writer = csv.DictWriter(f, fieldnames=N3_VOCAB_CSV_FIELDS, quoting=csv.QUOTE_ALL)
+        writer.writeheader()
+        for idx, rec in enumerate(records, start=1):
+            writer.writerow(
+                {
+                    "STT": idx,
+                    "Bài": rec[0],
+                    "Từ Vựng": rec[1],
+                    "Cách Đọc": rec[2],
+                    "Ý Nghĩa": rec[3],
+                    "Cách Chia / Nối Thể": rec[4],
+                    "Ghi Chú": rec[4],
+                    "Ví Dụ Minh Họa": rec[5],
+                    "Nguồn": rec[6],
+                }
+            )
+    return len(records)
+
+
 def export_onomatopoeia_n3_to_csv() -> int:
     """Exports Onomatopoeia N3 dataset into table CSV in PDF_OUTPUT_DIR."""
     from module_pdf_to_csv_fit_anki.src.n3_onomatopoeia_data import ONOMATOPOEIA_N3_RECORDS
 
-    csv_path = settings.ONOMATOPOEIA_CSV_PATH
-    csv_path.parent.mkdir(parents=True, exist_ok=True)
-    fields = [
-        "STT",
-        "Bài",
-        "Từ Vựng",
-        "Cách Đọc",
-        "Ý Nghĩa",
-        "Cách Chia / Nối Thể",
-        "Ghi Chú",
-        "Ví Dụ Minh Họa",
-        "Nguồn",
-    ]
-    with csv_path.open(mode="w", encoding="utf-8-sig", newline="") as f:
-        writer = csv.DictWriter(f, fieldnames=fields, quoting=csv.QUOTE_ALL)
-        writer.writeheader()
-        for idx, rec in enumerate(ONOMATOPOEIA_N3_RECORDS, start=1):
-            writer.writerow({
-                "STT": idx,
-                "Bài": rec[0],
-                "Từ Vựng": rec[1],
-                "Cách Đọc": rec[2],
-                "Ý Nghĩa": rec[3],
-                "Cách Chia / Nối Thể": rec[4],
-                "Ghi Chú": rec[4],
-                "Ví Dụ Minh Họa": rec[5],
-                "Nguồn": rec[6],
-            })
-    return len(ONOMATOPOEIA_N3_RECORDS)
+    return _export_n3_vocab_records_to_csv(
+        ONOMATOPOEIA_N3_RECORDS, settings.ONOMATOPOEIA_CSV_PATH
+    )
 
 
 def export_synonyms_n3_to_csv() -> int:
     """Exports Synonyms N3 dataset into table CSV in PDF_OUTPUT_DIR."""
     from module_pdf_to_csv_fit_anki.src.n3_synonyms_data import SYNONYMS_N3_RECORDS
 
-    csv_path = settings.SYNONYMS_CSV_PATH
-    csv_path.parent.mkdir(parents=True, exist_ok=True)
-    fields = [
-        "STT",
-        "Bài",
-        "Từ Vựng",
-        "Cách Đọc",
-        "Ý Nghĩa",
-        "Cách Chia / Nối Thể",
-        "Ghi Chú",
-        "Ví Dụ Minh Họa",
-        "Nguồn",
-    ]
-    with csv_path.open(mode="w", encoding="utf-8-sig", newline="") as f:
-        writer = csv.DictWriter(f, fieldnames=fields, quoting=csv.QUOTE_ALL)
-        writer.writeheader()
-        for idx, rec in enumerate(SYNONYMS_N3_RECORDS, start=1):
-            writer.writerow({
-                "STT": idx,
-                "Bài": rec[0],
-                "Từ Vựng": rec[1],
-                "Cách Đọc": rec[2],
-                "Ý Nghĩa": rec[3],
-                "Cách Chia / Nối Thể": rec[4],
-                "Ghi Chú": rec[4],
-                "Ví Dụ Minh Họa": rec[5],
-                "Nguồn": rec[6],
-            })
-    return len(SYNONYMS_N3_RECORDS)
+    return _export_n3_vocab_records_to_csv(
+        SYNONYMS_N3_RECORDS, settings.SYNONYMS_CSV_PATH
+    )
 
 
 def export_word_usage_n3_to_csv() -> int:
     """Exports Word Usage N3 dataset into table CSV in PDF_OUTPUT_DIR."""
     from module_pdf_to_csv_fit_anki.src.n3_word_usage_data import WORD_USAGE_N3_RECORDS
 
-    csv_path = settings.WORD_USAGE_CSV_PATH
-    csv_path.parent.mkdir(parents=True, exist_ok=True)
-    fields = [
-        "STT",
-        "Bài",
-        "Từ Vựng",
-        "Cách Đọc",
-        "Ý Nghĩa",
-        "Cách Chia / Nối Thể",
-        "Ghi Chú",
-        "Ví Dụ Minh Họa",
-        "Nguồn",
-    ]
-    with csv_path.open(mode="w", encoding="utf-8-sig", newline="") as f:
-        writer = csv.DictWriter(f, fieldnames=fields, quoting=csv.QUOTE_ALL)
-        writer.writeheader()
-        for idx, rec in enumerate(WORD_USAGE_N3_RECORDS, start=1):
-            writer.writerow({
-                "STT": idx,
-                "Bài": rec[0],
-                "Từ Vựng": rec[1],
-                "Cách Đọc": rec[2],
-                "Ý Nghĩa": rec[3],
-                "Cách Chia / Nối Thể": rec[4],
-                "Ghi Chú": rec[4],
-                "Ví Dụ Minh Họa": rec[5],
-                "Nguồn": rec[6],
-            })
-    return len(WORD_USAGE_N3_RECORDS)
+    return _export_n3_vocab_records_to_csv(
+        WORD_USAGE_N3_RECORDS, settings.WORD_USAGE_CSV_PATH
+    )
 
 
 def export_kanji_n3_to_csv() -> int:
@@ -254,6 +212,105 @@ def convert_pdfs_to_csv() -> int:
     return len(records)
 
 
+def _parse_csv_card_row(
+    idx: int,
+    row: dict[str, str],
+    course: Course,
+    card_type: str,
+    level: str,
+) -> Optional[dict]:
+    """Strategy-style row mapper normalizing Grammar, Kanji, and Vocabulary CSV columns."""
+    front_text = (
+        row.get("Cấu Trúc Ngữ Pháp")
+        or row.get("Hán Tự")
+        or row.get("Từ Vựng")
+        or ""
+    ).strip()
+    if not front_text:
+        return None
+
+    raw_order = (row.get("STT") or "").strip()
+    display_order = int(raw_order) if raw_order.isdigit() else idx
+
+    reading = (
+        (row.get("Từ Vựng") or "").strip()
+        if row.get("Hán Tự")
+        else (row.get("Cách Đọc") or "").strip()
+    )
+    if reading == front_text:
+        reading = ""
+    han_viet = (row.get("Hán Việt") or "").strip()
+
+    conjugation = (
+        row.get("Cách Chia / Nối Thể")
+        or row.get("Cách Đọc / Âm Hán Việt")
+        or ""
+    ).strip()
+    if not conjugation and (reading or han_viet):
+        conjugation = (
+            f"{reading} • {han_viet}"
+            if reading and han_viet
+            else (reading or han_viet)
+        )
+
+    usage_notes = (
+        row.get("Phạm Vi Sử Dụng & Chú Ý")
+        or row.get("Ghi Chú")
+        or ""
+    ).strip()
+
+    extra_data = {}
+    if reading:
+        extra_data["reading"] = reading
+    if han_viet:
+        extra_data["han_viet"] = han_viet
+
+    return {
+        "course": course,
+        "is_public": True,
+        "card_type": card_type,
+        "level": level,
+        "lesson": (row.get("Bài") or "").strip(),
+        "display_order": display_order,
+        "front_text": front_text,
+        "meaning": (row.get("Ý Nghĩa") or "").strip(),
+        "conjugation": conjugation,
+        "usage_notes": usage_notes,
+        "examples": (row.get("Ví Dụ Minh Họa") or "").strip(),
+        "extra_data": extra_data,
+        "source": (row.get("Nguồn") or "").strip(),
+    }
+
+
+def _match_cards_by_key(
+    row_indices: list[int],
+    parsed_rows: list[dict],
+    existing_cards: list[Card],
+    matched_ids: set[int],
+    update_fields: list[str],
+    key_fn,
+) -> tuple[list[Card], list[int]]:
+    buckets: dict[Any, deque[Card]] = defaultdict(deque)
+    for card in existing_cards:
+        if card.id not in matched_ids:
+            buckets[key_fn(card)].append(card)
+
+    matched_cards: list[Card] = []
+    unmatched: list[int] = []
+    for row_idx in row_indices:
+        attrs = parsed_rows[row_idx]
+        bucket = buckets.get(key_fn(attrs))
+        if bucket:
+            card_obj = bucket.popleft()
+            matched_ids.add(card_obj.id)
+            for field in update_fields:
+                setattr(card_obj, field, attrs[field])
+            matched_cards.append(card_obj)
+        else:
+            unmatched.append(row_idx)
+    return matched_cards, unmatched
+
+
 def sync_cards_from_csv(
     csv_path: Path,
     card_type: str = Card.CardType.GRAMMAR,
@@ -292,66 +349,9 @@ def sync_cards_from_csv(
     with csv_path.open(mode="r", encoding="utf-8-sig") as f:
         reader = csv.DictReader(f)
         for idx, row in enumerate(reader, start=1):
-            raw_order = (row.get("STT") or "").strip()
-            display_order = int(raw_order) if raw_order.isdigit() else idx
-            front_text = (
-                row.get("Cấu Trúc Ngữ Pháp")
-                or row.get("Hán Tự")
-                or row.get("Từ Vựng")
-                or ""
-            ).strip()
-            if not front_text:
-                continue
-
-            reading = (
-                (row.get("Từ Vựng") or "").strip()
-                if row.get("Hán Tự")
-                else (row.get("Cách Đọc") or "").strip()
-            )
-            if reading == front_text:
-                reading = ""
-            han_viet = (row.get("Hán Việt") or "").strip()
-            conjugation = (
-                row.get("Cách Chia / Nối Thể")
-                or row.get("Cách Đọc / Âm Hán Việt")
-                or ""
-            ).strip()
-            if not conjugation and (reading or han_viet):
-                conjugation = (
-                    f"{reading} • {han_viet}"
-                    if reading and han_viet
-                    else (reading or han_viet)
-                )
-
-            usage_notes = (
-                row.get("Phạm Vi Sử Dụng & Chú Ý")
-                or row.get("Ghi Chú")
-                or ""
-            ).strip()
-
-            extra_data = {}
-            if reading:
-                extra_data["reading"] = reading
-            if han_viet:
-                extra_data["han_viet"] = han_viet
-
-            parsed_rows.append(
-                {
-                    "course": default_course,
-                    "is_public": True,
-                    "card_type": card_type,
-                    "level": level,
-                    "lesson": (row.get("Bài") or "").strip(),
-                    "display_order": display_order,
-                    "front_text": front_text,
-                    "meaning": (row.get("Ý Nghĩa") or "").strip(),
-                    "conjugation": conjugation,
-                    "usage_notes": usage_notes,
-                    "examples": (row.get("Ví Dụ Minh Họa") or "").strip(),
-                    "extra_data": extra_data,
-                    "source": (row.get("Nguồn") or "").strip(),
-                }
-            )
+            parsed = _parse_csv_card_row(idx, row, default_course, card_type, level)
+            if parsed is not None:
+                parsed_rows.append(parsed)
 
     update_fields = [
         "course",
@@ -377,46 +377,34 @@ def sync_cards_from_csv(
                 card_type=card_type, level=level, created_by__isnull=True
             )
         existing_cards = list(existing_cards_qs.order_by("display_order", "id"))
-        by_lesson_front: dict[tuple[str, str], deque[Card]] = defaultdict(deque)
-        for card in existing_cards:
-            by_lesson_front[(card.lesson, card.front_text)].append(card)
 
         matched_existing_ids: set[int] = set()
-        unmatched_row_indices: list[int] = []
-        to_update: list[Card] = []
+        all_indices = list(range(len(parsed_rows)))
 
         # Pass 1: exact (lesson, front_text) match preserves Card PK & CardReview FK
-        for row_idx, attrs in enumerate(parsed_rows):
-            bucket = by_lesson_front.get((attrs["lesson"], attrs["front_text"]))
-            if bucket:
-                card_obj = bucket.popleft()
-                matched_existing_ids.add(card_obj.id)
-                for field in update_fields:
-                    setattr(card_obj, field, attrs[field])
-                to_update.append(card_obj)
-            else:
-                unmatched_row_indices.append(row_idx)
+        to_update, unmatched_indices = _match_cards_by_key(
+            all_indices,
+            parsed_rows,
+            existing_cards,
+            matched_existing_ids,
+            update_fields,
+            lambda obj: (
+                obj["lesson"] if isinstance(obj, dict) else obj.lesson,
+                obj["front_text"] if isinstance(obj, dict) else obj.front_text,
+            ),
+        )
 
         # Pass 2: fallback match by front_text if lesson label changed in CSV
-        if unmatched_row_indices:
-            by_front: dict[str, deque[Card]] = defaultdict(deque)
-            for card in existing_cards:
-                if card.id not in matched_existing_ids:
-                    by_front[card.front_text].append(card)
-
-            still_unmatched: list[int] = []
-            for row_idx in unmatched_row_indices:
-                attrs = parsed_rows[row_idx]
-                bucket = by_front.get(attrs["front_text"])
-                if bucket:
-                    card_obj = bucket.popleft()
-                    matched_existing_ids.add(card_obj.id)
-                    for field in update_fields:
-                        setattr(card_obj, field, attrs[field])
-                    to_update.append(card_obj)
-                else:
-                    still_unmatched.append(row_idx)
-            unmatched_row_indices = still_unmatched
+        if unmatched_indices:
+            pass2_updates, unmatched_indices = _match_cards_by_key(
+                unmatched_indices,
+                parsed_rows,
+                existing_cards,
+                matched_existing_ids,
+                update_fields,
+                lambda obj: obj["front_text"] if isinstance(obj, dict) else obj.front_text,
+            )
+            to_update.extend(pass2_updates)
 
         stale_ids = [
             card.id for card in existing_cards if card.id not in matched_existing_ids
@@ -425,11 +413,11 @@ def sync_cards_from_csv(
             Card.objects.filter(id__in=stale_ids).delete()
         if to_update:
             Card.objects.bulk_update(to_update, fields=update_fields, batch_size=500)
-        if unmatched_row_indices:
+        if unmatched_indices:
             Card.objects.bulk_create(
                 [
                     Card(created_by=None, **parsed_rows[row_idx])
-                    for row_idx in unmatched_row_indices
+                    for row_idx in unmatched_indices
                 ],
                 batch_size=500,
             )

@@ -1,7 +1,4 @@
-import re
-import requests
 from django.contrib.auth import get_user_model
-from django.db import transaction
 from django.db.models import Count, Q
 from django.utils import timezone
 from django.utils.translation import gettext as _
@@ -16,6 +13,7 @@ from rest_framework.viewsets import ModelViewSet
 
 from core.i18n import SUPPORTED_LANGUAGES, normalize_language_code
 
+from users.permissions import ModuleAccessPermission
 from users.rbac import (
     enforce_guest_access,
     enforce_module_enabled,
@@ -23,15 +21,17 @@ from users.rbac import (
 )
 from .anki import (
     compute_anki_queue_summary,
-    normalize_srs_state,
-    schedule_card_review,
     serialize_srs_state,
+)
+from .domain_services import (
+    CardReviewService,
+    CourseCardBulkUpdateService,
+    GoogleAuthService,
 )
 from .models import Card, CardReview, Course
 from .permissions import IsOwnerOrReadOnly
 from .serializers import (
     CardReviewInputSerializer,
-    CardReviewSerializer,
     CardSerializer,
     CourseSerializer,
     LoginSerializer,
@@ -90,117 +90,12 @@ class GoogleAuthView(APIView):
         id_token = str(
             request.data.get("id_token") or request.data.get("credential") or ""
         ).strip()
-
-        if not access_token and not id_token:
-            return Response(
-                {
-                    "detail": _(
-                        "Vui lòng cung cấp mã xác thực Google (access_token hoặc credential/id_token)."
-                    )
-                },
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-
-        google_user_data = None
-
-        if access_token:
-            try:
-                res = requests.get(
-                    "https://www.googleapis.com/oauth2/v3/userinfo",
-                    headers={"Authorization": f"Bearer {access_token}"},
-                    timeout=10,
-                )
-                if res.status_code == 200:
-                    google_user_data = res.json()
-            except requests.RequestException:
-                pass
-
-        if not google_user_data and id_token:
-            try:
-                res = requests.get(
-                    "https://oauth2.googleapis.com/tokeninfo",
-                    params={"id_token": id_token},
-                    timeout=10,
-                )
-                if res.status_code == 200:
-                    google_user_data = res.json()
-            except requests.RequestException:
-                pass
-
-        if not google_user_data or not isinstance(google_user_data, dict):
-            return Response(
-                {
-                    "detail": _(
-                        "Xác thực Google không thành công. Mã xác thực không hợp lệ hoặc đã hết hạn."
-                    )
-                },
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-
-        email = (google_user_data.get("email") or "").strip().lower()
-        is_verified = str(google_user_data.get("email_verified", "")).lower() in (
-            "true",
-            "1",
+        payload, http_status = GoogleAuthService.authenticate(
+            access_token=access_token,
+            id_token=id_token,
+            request_user=request.user,
         )
-
-        if not email or not is_verified:
-            return Response(
-                {
-                    "detail": _(
-                        "Tài khoản Google chưa xác thực email hoặc không có email."
-                    )
-                },
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-
-        user = User.objects.filter(email__iexact=email).first()
-        if user:
-            if not user.is_active:
-                return Response(
-                    {"detail": _("Tài khoản này đã bị vô hiệu hóa.")},
-                    status=status.HTTP_403_FORBIDDEN,
-                )
-        else:
-            enforce_module_enabled(
-                "auth.registration",
-                request.user,
-                custom_message=_("Chức năng đăng ký tài khoản mới hiện đang tạm đóng."),
-            )
-
-            base_username = email.split("@")[0].lower()
-            clean_username = (
-                re.sub(r"[^a-zA-Z0-9_]", "", base_username)[:25] or "user"
-            )
-            username = clean_username
-            counter = 1
-            while User.objects.filter(username__iexact=username).exists():
-                username = f"{clean_username}_{counter}"
-                counter += 1
-
-            first_name = (
-                google_user_data.get("given_name")
-                or google_user_data.get("name")
-                or ""
-            )
-            last_name = google_user_data.get("family_name") or ""
-
-            user = User.objects.create(
-                username=username,
-                email=email,
-                first_name=first_name[:150],
-                last_name=last_name[:150],
-            )
-            user.set_unusable_password()
-            user.save()
-
-        token, _created = Token.objects.get_or_create(user=user)
-        return Response(
-            {
-                "token": token.key,
-                "user": UserSerializer(user).data,
-            },
-            status=status.HTTP_200_OK,
-        )
+        return Response(payload, status=http_status)
 
 
 class LogoutView(APIView):
@@ -268,18 +163,15 @@ class CurrentUserView(APIView):
 
 class CourseViewSet(ModelViewSet):
     serializer_class = CourseSerializer
-    permission_classes = [IsOwnerOrReadOnly]
+    permission_classes = [ModuleAccessPermission, IsOwnerOrReadOnly]
     permission_module_prefix = "courses"
-
-    def initial(self, request: Request, *args, **kwargs):
-        super().initial(request, *args, **kwargs)
-        enforce_guest_access(request)
-        enforce_module_enabled("courses", request.user)
-        if self.action in ("list", "retrieve"):
-            enforce_view_permission(
-                request.user,
-                ("courses.view", "courses.view_all", "courses.edit", "courses.delete"),
-            )
+    required_module_key = "courses"
+    read_permission_codes = (
+        "courses.view",
+        "courses.view_all",
+        "courses.edit",
+        "courses.delete",
+    )
 
     def get_queryset(self):
         user = self.request.user
@@ -580,46 +472,13 @@ class CardViewSet(ModelViewSet):
         updated_card = serializer.save()
 
         if update_all_in_course:
-            target_course_id = orig_course_id or updated_card.course_id
-            if target_course_id:
-                bulk_fields = {}
-                if "card_type" in serializer.validated_data:
-                    bulk_fields["card_type"] = updated_card.card_type
-                if "level" in serializer.validated_data:
-                    bulk_fields["level"] = updated_card.level
-                if "is_public" in serializer.validated_data:
-                    bulk_fields["is_public"] = updated_card.is_public
-                if (
-                    "lesson" in serializer.validated_data
-                    and serializer.validated_data["lesson"] != orig_lesson
-                ):
-                    bulk_fields["lesson"] = updated_card.lesson
-                if (
-                    "course" in serializer.validated_data
-                    and updated_card.course_id != orig_course_id
-                ):
-                    bulk_fields["course_id"] = updated_card.course_id
-
-                if bulk_fields:
-                    qs = Card.objects.filter(course_id=target_course_id)
-                    user = self.request.user
-                    if user.is_authenticated and not (
-                        user.has_perm_code("cards.edit") or user.is_staff
-                    ):
-                        qs = qs.filter(created_by=user)
-                    qs.update(**bulk_fields)
-
-                    # Keep the Course metadata synchronized
-                    course_sync = {}
-                    if "card_type" in bulk_fields:
-                        course_sync["card_type"] = bulk_fields["card_type"]
-                    if "level" in bulk_fields:
-                        course_sync["level"] = bulk_fields["level"]
-                    if "is_public" in bulk_fields:
-                        course_sync["is_public"] = bulk_fields["is_public"]
-                    if course_sync:
-                        sync_course_id = updated_card.course_id or target_course_id
-                        Course.objects.filter(id=sync_course_id).update(**course_sync)
+            CourseCardBulkUpdateService.propagate(
+                user=self.request.user,
+                updated_card=updated_card,
+                validated_data=serializer.validated_data,
+                orig_course_id=orig_course_id,
+                orig_lesson=orig_lesson,
+            )
 
     @action(detail=True, methods=["post"], permission_classes=[AllowAny])
     def review(self, request: Request, pk=None) -> Response:
@@ -628,63 +487,13 @@ class CardViewSet(ModelViewSet):
         input_serializer = CardReviewInputSerializer(data=request.data)
         input_serializer.is_valid(raise_exception=True)
 
-        rating_num = input_serializer.validated_data["rating"]
-        client_state = input_serializer.validated_data.get("current_state")
-        now_dt = timezone.now()
-
-        if request.user.is_authenticated:
-            if rating_num == 0:
-                CardReview.objects.filter(user=request.user, card=card).delete()
-                serialized = serialize_srs_state(None, now=now_dt)
-                serialized["card"] = card.id
-                return Response(serialized, status=status.HTTP_200_OK)
-
-            with transaction.atomic():
-                existing = (
-                    CardReview.objects.select_for_update()
-                    .filter(user=request.user, card=card)
-                    .first()
-                )
-                base_raw = (
-                    existing.to_srs_dict() if existing is not None else client_state
-                )
-                next_srs = schedule_card_review(base_raw, rating_num, now=now_dt)
-
-                defaults = {
-                    "state": next_srs["state"],
-                    "status": next_srs["status"],
-                    "step_index": next_srs["step_index"],
-                    "interval": next_srs["interval"],
-                    "learning_minutes": next_srs["learning_minutes"],
-                    "ease_factor": next_srs["ease_factor"],
-                    "repetitions": next_srs["repetitions"],
-                    "lapses": next_srs["lapses"],
-                    "due_at": next_srs["due_at"],
-                    "last_reviewed_at": next_srs["last_reviewed_at"],
-                    "last_rating": next_srs["last_rating"],
-                }
-                if existing is not None:
-                    for field, val in defaults.items():
-                        setattr(existing, field, val)
-                    existing.save(update_fields=[*defaults.keys(), "updated_at"])
-                    review_obj = existing
-                else:
-                    review_obj = CardReview.objects.create(
-                        user=request.user,
-                        card=card,
-                        **defaults,
-                    )
-
-            return Response(
-                CardReviewSerializer(review_obj).data,
-                status=status.HTTP_200_OK,
-            )
-
-        # Stateless calculation for Guest user
-        next_srs = schedule_card_review(client_state, rating_num, now=now_dt)
-        serialized = serialize_srs_state(next_srs, now=now_dt)
-        serialized["card"] = card.id
-        return Response(serialized, status=status.HTTP_200_OK)
+        payload = CardReviewService.submit_review(
+            user=request.user,
+            card=card,
+            rating_num=input_serializer.validated_data["rating"],
+            client_state=input_serializer.validated_data.get("current_state"),
+        )
+        return Response(payload, status=status.HTTP_200_OK)
 
     @action(detail=False, methods=["get"], permission_classes=[AllowAny])
     def reviews(self, request: Request) -> Response:
@@ -714,117 +523,11 @@ class CardViewSet(ModelViewSet):
     @action(detail=False, methods=["post"], permission_classes=[IsAuthenticated])
     def sync_reviews(self, request: Request) -> Response:
         """Bulk-synchronize client SRS state map into persistent CardReview records."""
-        raw_reviews = request.data.get("reviews")
-        if not isinstance(raw_reviews, dict):
-            return Response(
-                {"detail": _("Trường 'reviews' phải là một đối tượng (dict).")},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-
-        candidate_ids = []
-        for k in raw_reviews.keys():
-            try:
-                candidate_ids.append(int(k))
-            except (ValueError, TypeError):
-                continue
-
-        visible_ids = set(
-            Card.objects.visible_to(request.user)
-            .filter(id__in=candidate_ids)
-            .values_list("id", flat=True)
+        result = CardReviewService.sync_bulk_reviews(
+            user=request.user,
+            raw_reviews=request.data.get("reviews"),
         )
-
-        now_dt = timezone.now()
-        synced_count = 0
-        srs_states = {}
-
-        with transaction.atomic():
-            existing_map = {
-                rev.card_id: rev
-                for rev in CardReview.objects.select_for_update().filter(
-                    user=request.user, card_id__in=visible_ids
-                )
-            }
-            for cid in visible_ids:
-                item = raw_reviews.get(str(cid)) or raw_reviews.get(cid)
-                if not item:
-                    continue
-                if isinstance(item, str):
-                    if item.strip().lower() in ("unseen", "reset", "0"):
-                        if cid in existing_map:
-                            existing_map[cid].delete()
-                            synced_count += 1
-                        srs_states[str(cid)] = serialize_srs_state(None, now=now_dt)
-                        continue
-                    try:
-                        norm = schedule_card_review(None, item, now=now_dt)
-                        norm["last_reviewed_at"] = None
-                    except ValueError:
-                        continue
-                elif isinstance(item, dict):
-                    if item.get("reset") is True:
-                        if cid in existing_map:
-                            existing_map[cid].delete()
-                            synced_count += 1
-                        srs_states[str(cid)] = serialize_srs_state(None, now=now_dt)
-                        continue
-                    norm = normalize_srs_state(item)
-                else:
-                    continue
-
-                if norm["state"] == "new" and norm["status"] == "unseen":
-                    continue
-
-                existing = existing_map.get(cid)
-                if (
-                    existing is not None
-                    and existing.last_reviewed_at is not None
-                    and (
-                        norm["last_reviewed_at"] is None
-                        or existing.last_reviewed_at >= norm["last_reviewed_at"]
-                    )
-                ):
-                    srs_states[str(cid)] = serialize_srs_state(
-                        existing.to_srs_dict(), now=now_dt
-                    )
-                    continue
-
-                defaults = {
-                    "state": norm["state"],
-                    "status": norm["status"],
-                    "step_index": norm["step_index"],
-                    "interval": norm["interval"],
-                    "learning_minutes": norm["learning_minutes"],
-                    "ease_factor": norm["ease_factor"],
-                    "repetitions": max(1, norm["repetitions"]),
-                    "lapses": norm["lapses"],
-                    "due_at": norm["due_at"] or now_dt,
-                    "last_reviewed_at": norm["last_reviewed_at"] or now_dt,
-                    "last_rating": norm["last_rating"],
-                }
-                if existing is not None:
-                    for field, val in defaults.items():
-                        setattr(existing, field, val)
-                    existing.save(update_fields=[*defaults.keys(), "updated_at"])
-                    rev_obj = existing
-                else:
-                    rev_obj = CardReview.objects.create(
-                        user=request.user,
-                        card_id=cid,
-                        **defaults,
-                    )
-                synced_count += 1
-                srs_states[str(cid)] = serialize_srs_state(
-                    rev_obj.to_srs_dict(), now=now_dt
-                )
-
-        return Response(
-            {
-                "synced": synced_count,
-                "srs_states": srs_states,
-            },
-            status=status.HTTP_200_OK,
-        )
+        return Response(result, status=status.HTTP_200_OK)
 
 
 class CardListAPIView(APIView):

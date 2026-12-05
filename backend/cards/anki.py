@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from abc import ABC, abstractmethod
+from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Any
 
@@ -201,209 +203,378 @@ def format_interval_vi(state: str, interval_days: int, learning_minutes: int) ->
     return _("%(count)s năm") % {"count": f"{years:g}"}
 
 
+@dataclass(frozen=True)
+class SrsTransitionContext:
+    """Immutable snapshot passed into SRS state handlers."""
+
+    cur: dict[str, Any]
+    now_dt: datetime
+    cfg: dict[str, Any]
+
+    @property
+    def step_index(self) -> int:
+        return self.cur["step_index"]
+
+    @property
+    def interval(self) -> int:
+        return self.cur["interval"]
+
+    @property
+    def ease_factor(self) -> float:
+        return self.cur["ease_factor"]
+
+    @property
+    def repetitions(self) -> int:
+        return self.cur["repetitions"] + 1
+
+    @property
+    def lapses(self) -> int:
+        return self.cur["lapses"]
+
+
+def _compute_step_hard_minutes(steps: tuple[int, ...], step_index: int) -> int:
+    if step_index == 0 and len(steps) >= 2:
+        return int(round((steps[0] + steps[1]) / 2.0))
+    if step_index == 0 and len(steps) == 1:
+        return max(1, int(round(steps[0] * 1.5)))
+    return steps[min(step_index, len(steps) - 1)]
+
+
+class CardSrsState(ABC):
+    """State Pattern base for Anki SM-2 card states."""
+
+    def handle(self, ctx: SrsTransitionContext, rating_num: int) -> dict[str, Any]:
+        handlers = {
+            1: self.on_again,
+            2: self.on_hard,
+            3: self.on_good,
+            4: self.on_easy,
+        }
+        return handlers[rating_num](ctx)
+
+    @abstractmethod
+    def on_again(self, ctx: SrsTransitionContext) -> dict[str, Any]:
+        ...
+
+    @abstractmethod
+    def on_hard(self, ctx: SrsTransitionContext) -> dict[str, Any]:
+        ...
+
+    @abstractmethod
+    def on_good(self, ctx: SrsTransitionContext) -> dict[str, Any]:
+        ...
+
+    @abstractmethod
+    def on_easy(self, ctx: SrsTransitionContext) -> dict[str, Any]:
+        ...
+
+    @staticmethod
+    def _build_transition(
+        ctx: SrsTransitionContext,
+        *,
+        state: str,
+        status: str,
+        step_index: int,
+        interval: int,
+        learning_minutes: int,
+        due_at: datetime,
+        ease_factor: float | None = None,
+        lapses: int | None = None,
+    ) -> dict[str, Any]:
+        return {
+            "state": state,
+            "status": status,
+            "step_index": step_index,
+            "interval": interval,
+            "learning_minutes": learning_minutes,
+            "ease_factor": round(
+                ctx.ease_factor if ease_factor is None else ease_factor, 4
+            ),
+            "repetitions": ctx.repetitions,
+            "lapses": ctx.lapses if lapses is None else lapses,
+            "due_at": due_at,
+        }
+
+
+class _StepBasedState(CardSrsState):
+    """Shared step-progression logic for Learning and Relearning states."""
+
+    state_name: str
+    steps_config_key: str
+
+    def _steps(self, ctx: SrsTransitionContext) -> tuple[int, ...]:
+        return ctx.cfg[self.steps_config_key]
+
+    def _base_interval(self, ctx: SrsTransitionContext) -> int:
+        return 0
+
+    def _graduated_status(self, ctx: SrsTransitionContext, next_interval: int) -> str:
+        return "remembered"
+
+    def on_again(self, ctx: SrsTransitionContext) -> dict[str, Any]:
+        mins = self._steps(ctx)[0]
+        return self._build_transition(
+            ctx,
+            state=self.state_name,
+            status="learned",
+            step_index=0,
+            interval=self._base_interval(ctx),
+            learning_minutes=mins,
+            due_at=ctx.now_dt + timedelta(minutes=mins),
+        )
+
+    def on_hard(self, ctx: SrsTransitionContext) -> dict[str, Any]:
+        mins = _compute_step_hard_minutes(self._steps(ctx), ctx.step_index)
+        return self._build_transition(
+            ctx,
+            state=self.state_name,
+            status="learned",
+            step_index=ctx.step_index,
+            interval=self._base_interval(ctx),
+            learning_minutes=mins,
+            due_at=ctx.now_dt + timedelta(minutes=mins),
+        )
+
+    def on_good(self, ctx: SrsTransitionContext) -> dict[str, Any]:
+        steps = self._steps(ctx)
+        next_step = ctx.step_index + 1
+        if next_step < len(steps):
+            mins = steps[next_step]
+            return self._build_transition(
+                ctx,
+                state=self.state_name,
+                status="remembered",
+                step_index=next_step,
+                interval=self._base_interval(ctx),
+                learning_minutes=mins,
+                due_at=ctx.now_dt + timedelta(minutes=mins),
+            )
+        next_interval = self._graduating_interval(ctx)
+        return self._build_transition(
+            ctx,
+            state="review",
+            status=self._graduated_status(ctx, next_interval),
+            step_index=0,
+            interval=next_interval,
+            learning_minutes=0,
+            due_at=ctx.now_dt + timedelta(days=next_interval),
+        )
+
+    def _graduating_interval(self, ctx: SrsTransitionContext) -> int:
+        return ctx.cfg["graduating_interval_days"]
+
+
+class NewOrLearningState(_StepBasedState):
+    state_name = "learning"
+    steps_config_key = "learning_steps_minutes"
+
+    def on_easy(self, ctx: SrsTransitionContext) -> dict[str, Any]:
+        next_interval = ctx.cfg["easy_interval_days"]
+        return self._build_transition(
+            ctx,
+            state="review",
+            status="mastered",
+            step_index=0,
+            interval=next_interval,
+            learning_minutes=0,
+            due_at=ctx.now_dt + timedelta(days=next_interval),
+        )
+
+
+class RelearningState(_StepBasedState):
+    state_name = "relearning"
+    steps_config_key = "relearning_steps_minutes"
+
+    def _base_interval(self, ctx: SrsTransitionContext) -> int:
+        return max(ctx.cfg["minimum_lapse_interval_days"], ctx.interval)
+
+    def _graduating_interval(self, ctx: SrsTransitionContext) -> int:
+        return self._base_interval(ctx)
+
+    def _graduated_status(self, ctx: SrsTransitionContext, next_interval: int) -> str:
+        return (
+            "mastered"
+            if next_interval >= ctx.cfg["mature_interval_days"]
+            else "remembered"
+        )
+
+    def on_easy(self, ctx: SrsTransitionContext) -> dict[str, Any]:
+        next_interval = min(
+            ctx.cfg["max_interval_days"],
+            max(ctx.cfg["easy_interval_days"], ctx.interval + 1),
+        )
+        return self._build_transition(
+            ctx,
+            state="review",
+            status="mastered",
+            step_index=0,
+            interval=next_interval,
+            learning_minutes=0,
+            due_at=ctx.now_dt + timedelta(days=next_interval),
+        )
+
+
+class ReviewState(CardSrsState):
+    @staticmethod
+    def _days_late(ctx: SrsTransitionContext) -> float:
+        due_at = ctx.cur["due_at"]
+        if due_at is not None and ctx.now_dt > due_at:
+            return max(0.0, (ctx.now_dt - due_at).total_seconds() / 86400.0)
+        return 0.0
+
+    def on_again(self, ctx: SrsTransitionContext) -> dict[str, Any]:
+        prev_ivl = max(1, ctx.interval)
+        ease_factor = max(ctx.cfg["minimum_ease"], round(ctx.ease_factor - 0.20, 4))
+        next_interval = max(
+            ctx.cfg["minimum_lapse_interval_days"],
+            int(round(prev_ivl * ctx.cfg["lapse_new_interval_factor"])),
+        )
+        mins = ctx.cfg["relearning_steps_minutes"][0]
+        return self._build_transition(
+            ctx,
+            state="relearning",
+            status="learned",
+            step_index=0,
+            interval=next_interval,
+            learning_minutes=mins,
+            due_at=ctx.now_dt + timedelta(minutes=mins),
+            ease_factor=ease_factor,
+            lapses=ctx.lapses + 1,
+        )
+
+    def on_hard(self, ctx: SrsTransitionContext) -> dict[str, Any]:
+        prev_ivl = max(1, ctx.interval)
+        ease_factor = max(ctx.cfg["minimum_ease"], round(ctx.ease_factor - 0.15, 4))
+        hard_ivl = max(prev_ivl + 1, int(round(prev_ivl * ctx.cfg["hard_factor"])))
+        next_interval = min(ctx.cfg["max_interval_days"], hard_ivl)
+        return self._build_transition(
+            ctx,
+            state="review",
+            status="learned",
+            step_index=0,
+            interval=next_interval,
+            learning_minutes=0,
+            due_at=ctx.now_dt + timedelta(days=next_interval),
+            ease_factor=ease_factor,
+        )
+
+    def on_good(self, ctx: SrsTransitionContext) -> dict[str, Any]:
+        prev_ivl = max(1, ctx.interval)
+        days_late = self._days_late(ctx)
+        hard_ivl = max(prev_ivl + 1, int(round(prev_ivl * ctx.cfg["hard_factor"])))
+        good_ivl = max(
+            hard_ivl,
+            int(round((prev_ivl + days_late / 2.0) * ctx.ease_factor)),
+        )
+        next_interval = min(ctx.cfg["max_interval_days"], good_ivl)
+        next_status = (
+            "mastered"
+            if next_interval >= ctx.cfg["mature_interval_days"]
+            else "remembered"
+        )
+        return self._build_transition(
+            ctx,
+            state="review",
+            status=next_status,
+            step_index=0,
+            interval=next_interval,
+            learning_minutes=0,
+            due_at=ctx.now_dt + timedelta(days=next_interval),
+        )
+
+    def on_easy(self, ctx: SrsTransitionContext) -> dict[str, Any]:
+        prev_ivl = max(1, ctx.interval)
+        days_late = self._days_late(ctx)
+        old_ease = ctx.ease_factor
+        ease_factor = max(ctx.cfg["minimum_ease"], round(old_ease + 0.15, 4))
+        hard_ivl = max(prev_ivl + 1, int(round(prev_ivl * ctx.cfg["hard_factor"])))
+        good_ivl = max(
+            hard_ivl,
+            int(round((prev_ivl + days_late / 2.0) * old_ease)),
+        )
+        easy_ivl = max(
+            good_ivl + 1,
+            int(round((prev_ivl + days_late) * ease_factor * ctx.cfg["easy_bonus"])),
+        )
+        next_interval = min(ctx.cfg["max_interval_days"], easy_ivl)
+        return self._build_transition(
+            ctx,
+            state="review",
+            status="mastered",
+            step_index=0,
+            interval=next_interval,
+            learning_minutes=0,
+            due_at=ctx.now_dt + timedelta(days=next_interval),
+            ease_factor=ease_factor,
+        )
+
+
+class SrsSchedulerStrategy(ABC):
+    """Strategy interface for Spaced Repetition scheduling algorithms."""
+
+    @abstractmethod
+    def schedule(
+        self,
+        current_raw: dict[str, Any] | None,
+        rating: Any,
+        now: datetime | None = None,
+    ) -> dict[str, Any]:
+        ...
+
+
+class Sm2SchedulerStrategy(SrsSchedulerStrategy):
+    """Anki SM-2 algorithm backed by CardSrsState transitions."""
+
+    _STATE_HANDLERS: dict[str, CardSrsState] = {
+        "new": NewOrLearningState(),
+        "learning": NewOrLearningState(),
+        "relearning": RelearningState(),
+        "review": ReviewState(),
+    }
+
+    def __init__(self, config: dict[str, Any] | None = None):
+        self.config = config or ANKI_DEFAULT_CONFIG
+
+    def schedule(
+        self,
+        current_raw: dict[str, Any] | None,
+        rating: Any,
+        now: datetime | None = None,
+    ) -> dict[str, Any]:
+        rating_num = normalize_rating(rating)
+        if rating_num == 0:
+            return default_srs_state()
+
+        now_dt = _ensure_datetime(now) or timezone.now()
+        cur = normalize_srs_state(current_raw)
+        ctx = SrsTransitionContext(cur=cur, now_dt=now_dt, cfg=self.config)
+        state_handler = self._STATE_HANDLERS.get(
+            cur["state"], self._STATE_HANDLERS["new"]
+        )
+        result = state_handler.handle(ctx, rating_num)
+        result["last_reviewed_at"] = now_dt
+        result["last_rating"] = rating_num
+        result["interval_display"] = format_interval_vi(
+            result["state"], result["interval"], result["learning_minutes"]
+        )
+        return result
+
+
+DEFAULT_SRS_SCHEDULER: SrsSchedulerStrategy = Sm2SchedulerStrategy()
+
+
 def schedule_card_review(
     current_raw: dict[str, Any] | None,
     rating: Any,
     now: datetime | None = None,
+    scheduler: SrsSchedulerStrategy = DEFAULT_SRS_SCHEDULER,
 ) -> dict[str, Any]:
     """
-    Execute one step of Anki's Spaced Repetition Algorithm (SM-2 + Learning/Relearning steps).
+    Execute one step of the active Spaced Repetition Strategy (SM-2 by default).
 
     Returns updated SRS state dictionary with `due_at` as timezone-aware datetime.
     """
-    rating_num = normalize_rating(rating)
-    if rating_num == 0:
-        return default_srs_state()
-
-    now_dt = _ensure_datetime(now) or timezone.now()
-    cur = normalize_srs_state(current_raw)
-    cfg = ANKI_DEFAULT_CONFIG
-
-    state = cur["state"]
-    step_index = cur["step_index"]
-    interval = cur["interval"]
-    ease_factor = cur["ease_factor"]
-    repetitions = cur["repetitions"] + 1
-    lapses = cur["lapses"]
-    learning_steps = cfg["learning_steps_minutes"]
-    relearning_steps = cfg["relearning_steps_minutes"]
-
-    if state in ("new", "learning"):
-        if rating_num == 1:  # Again (Học lại)
-            next_state = "learning"
-            next_step = 0
-            next_learning_mins = learning_steps[0]
-            next_interval = 0
-            due_at = now_dt + timedelta(minutes=next_learning_mins)
-            next_status = "learned"
-        elif rating_num == 2:  # Hard (Khó / Đã học)
-            next_state = "learning"
-            next_step = step_index
-            if step_index == 0 and len(learning_steps) >= 2:
-                next_learning_mins = int(round((learning_steps[0] + learning_steps[1]) / 2.0))
-            elif step_index == 0 and len(learning_steps) == 1:
-                next_learning_mins = max(1, int(round(learning_steps[0] * 1.5)))
-            else:
-                idx = min(step_index, len(learning_steps) - 1)
-                next_learning_mins = learning_steps[idx]
-            next_interval = 0
-            due_at = now_dt + timedelta(minutes=next_learning_mins)
-            next_status = "learned"
-        elif rating_num == 3:  # Good (Tốt / Đã nhớ)
-            next_step_candidate = step_index + 1
-            if next_step_candidate < len(learning_steps):
-                next_state = "learning"
-                next_step = next_step_candidate
-                next_learning_mins = learning_steps[next_step]
-                next_interval = 0
-                due_at = now_dt + timedelta(minutes=next_learning_mins)
-                next_status = "remembered"
-            else:
-                # Graduate to review
-                next_state = "review"
-                next_step = 0
-                next_learning_mins = 0
-                next_interval = cfg["graduating_interval_days"]
-                due_at = now_dt + timedelta(days=next_interval)
-                next_status = "remembered"
-        else:  # 4 = Easy (Dễ / Thành thạo)
-            next_state = "review"
-            next_step = 0
-            next_learning_mins = 0
-            next_interval = cfg["easy_interval_days"]
-            due_at = now_dt + timedelta(days=next_interval)
-            next_status = "mastered"
-
-    elif state == "relearning":
-        if rating_num == 1:  # Again
-            next_state = "relearning"
-            next_step = 0
-            next_learning_mins = relearning_steps[0]
-            next_interval = max(cfg["minimum_lapse_interval_days"], interval)
-            due_at = now_dt + timedelta(minutes=next_learning_mins)
-            next_status = "learned"
-        elif rating_num == 2:  # Hard
-            next_state = "relearning"
-            next_step = step_index
-            if step_index == 0 and len(relearning_steps) >= 2:
-                next_learning_mins = int(round((relearning_steps[0] + relearning_steps[1]) / 2.0))
-            elif step_index == 0 and len(relearning_steps) == 1:
-                next_learning_mins = max(1, int(round(relearning_steps[0] * 1.5)))
-            else:
-                idx = min(step_index, len(relearning_steps) - 1)
-                next_learning_mins = relearning_steps[idx]
-            next_interval = max(cfg["minimum_lapse_interval_days"], interval)
-            due_at = now_dt + timedelta(minutes=next_learning_mins)
-            next_status = "learned"
-        elif rating_num == 3:  # Good -> graduate back to review
-            next_step_candidate = step_index + 1
-            if next_step_candidate < len(relearning_steps):
-                next_state = "relearning"
-                next_step = next_step_candidate
-                next_learning_mins = relearning_steps[next_step]
-                next_interval = max(cfg["minimum_lapse_interval_days"], interval)
-                due_at = now_dt + timedelta(minutes=next_learning_mins)
-                next_status = "remembered"
-            else:
-                next_state = "review"
-                next_step = 0
-                next_learning_mins = 0
-                next_interval = max(cfg["minimum_lapse_interval_days"], interval)
-                due_at = now_dt + timedelta(days=next_interval)
-                next_status = (
-                    "mastered"
-                    if next_interval >= cfg["mature_interval_days"]
-                    else "remembered"
-                )
-        else:  # 4 = Easy
-            next_state = "review"
-            next_step = 0
-            next_learning_mins = 0
-            next_interval = min(
-                cfg["max_interval_days"],
-                max(cfg["easy_interval_days"], interval + 1),
-            )
-            due_at = now_dt + timedelta(days=next_interval)
-            next_status = "mastered"
-
-    else:  # state == "review"
-        prev_ivl = max(1, interval)
-        days_late = 0.0
-        if cur["due_at"] is not None and now_dt > cur["due_at"]:
-            days_late = max(0.0, (now_dt - cur["due_at"]).total_seconds() / 86400.0)
-
-        if rating_num == 1:  # Again (Lapse)
-            next_state = "relearning"
-            next_step = 0
-            lapses += 1
-            ease_factor = max(cfg["minimum_ease"], round(ease_factor - 0.20, 4))
-            next_interval = max(
-                cfg["minimum_lapse_interval_days"],
-                int(round(prev_ivl * cfg["lapse_new_interval_factor"])),
-            )
-            next_learning_mins = relearning_steps[0]
-            due_at = now_dt + timedelta(minutes=next_learning_mins)
-            next_status = "learned"
-        elif rating_num == 2:  # Hard
-            next_state = "review"
-            next_step = 0
-            next_learning_mins = 0
-            ease_factor = max(cfg["minimum_ease"], round(ease_factor - 0.15, 4))
-            hard_ivl = max(prev_ivl + 1, int(round(prev_ivl * cfg["hard_factor"])))
-            next_interval = min(cfg["max_interval_days"], hard_ivl)
-            due_at = now_dt + timedelta(days=next_interval)
-            next_status = "learned"
-        elif rating_num == 3:  # Good
-            next_state = "review"
-            next_step = 0
-            next_learning_mins = 0
-            hard_ivl = max(prev_ivl + 1, int(round(prev_ivl * cfg["hard_factor"])))
-            good_ivl = max(
-                hard_ivl,
-                int(round((prev_ivl + days_late / 2.0) * ease_factor)),
-            )
-            next_interval = min(cfg["max_interval_days"], good_ivl)
-            due_at = now_dt + timedelta(days=next_interval)
-            next_status = (
-                "mastered"
-                if next_interval >= cfg["mature_interval_days"]
-                else "remembered"
-            )
-        else:  # 4 = Easy
-            next_state = "review"
-            next_step = 0
-            next_learning_mins = 0
-            old_ease = ease_factor
-            ease_factor = max(cfg["minimum_ease"], round(ease_factor + 0.15, 4))
-            hard_ivl = max(prev_ivl + 1, int(round(prev_ivl * cfg["hard_factor"])))
-            good_ivl = max(
-                hard_ivl,
-                int(round((prev_ivl + days_late / 2.0) * old_ease)),
-            )
-            easy_ivl = max(
-                good_ivl + 1,
-                int(round((prev_ivl + days_late) * ease_factor * cfg["easy_bonus"])),
-            )
-            next_interval = min(cfg["max_interval_days"], easy_ivl)
-            due_at = now_dt + timedelta(days=next_interval)
-            next_status = "mastered"
-
-    return {
-        "state": next_state,
-        "status": next_status,
-        "step_index": next_step,
-        "interval": next_interval,
-        "learning_minutes": next_learning_mins,
-        "ease_factor": round(ease_factor, 4),
-        "repetitions": repetitions,
-        "lapses": lapses,
-        "due_at": due_at,
-        "last_reviewed_at": now_dt,
-        "last_rating": rating_num,
-        "interval_display": format_interval_vi(
-            next_state, next_interval, next_learning_mins
-        ),
-    }
+    return scheduler.schedule(current_raw, rating, now=now)
 
 
 def get_interval_previews(

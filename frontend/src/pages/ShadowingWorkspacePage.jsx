@@ -49,6 +49,40 @@ const MODES = [
   },
 ];
 
+// Strategy / Registry Pattern for secondary study mode stages
+const SECONDARY_STAGE_REGISTRY = {
+  'Phát âm': {
+    Component: PronunciationModeStage,
+    buildProps: ({ video, player, segments, currentSegmentIndex, setCurrentSegmentIndex, handleRateSegment, segmentRatings }) => ({
+      video,
+      player,
+      segments,
+      currentSegmentIndex,
+      onSelectSegment: (idx) => setCurrentSegmentIndex(idx),
+      onRateSegment: handleRateSegment,
+      segmentRatings,
+    }),
+  },
+  'Luyện nghe': {
+    Component: ListeningModeStage,
+    buildProps: ({ video, player, segments, currentSegmentIndex, setCurrentSegmentIndex }) => ({
+      video,
+      player,
+      segments,
+      currentSegmentIndex,
+      onSelectSegment: (idx) => setCurrentSegmentIndex(idx),
+    }),
+  },
+  'Bài tập': {
+    Component: ExerciseModeStage,
+    buildProps: ({ video, player }) => ({
+      video,
+      player,
+      exercises: video.exercises || [],
+    }),
+  },
+};
+
 export default function ShadowingWorkspacePage() {
   const { t, i18n } = useTranslation(['shadowing', 'common']);
   const outletContext = useOutletContext() || {};
@@ -348,35 +382,21 @@ export default function ShadowingWorkspacePage() {
           </div>
         </div>
 
-        {effectiveMode === 'Phát âm' && (
-          <PronunciationModeStage
-            video={video}
-            player={player}
-            segments={segments}
-            currentSegmentIndex={currentSegmentIndex}
-            onSelectSegment={(idx) => setCurrentSegmentIndex(idx)}
-            onRateSegment={handleRateSegment}
-            segmentRatings={segmentRatings}
-          />
-        )}
-
-        {effectiveMode === 'Luyện nghe' && (
-          <ListeningModeStage
-            video={video}
-            player={player}
-            segments={segments}
-            currentSegmentIndex={currentSegmentIndex}
-            onSelectSegment={(idx) => setCurrentSegmentIndex(idx)}
-          />
-        )}
-
-        {effectiveMode === 'Bài tập' && (
-          <ExerciseModeStage
-            video={video}
-            player={player}
-            exercises={video.exercises || []}
-          />
-        )}
+        {(() => {
+          const stageEntry = SECONDARY_STAGE_REGISTRY[effectiveMode];
+          if (!stageEntry) return null;
+          const StageComponent = stageEntry.Component;
+          const stageProps = stageEntry.buildProps({
+            video,
+            player,
+            segments,
+            currentSegmentIndex,
+            setCurrentSegmentIndex,
+            handleRateSegment,
+            segmentRatings,
+          });
+          return <StageComponent {...stageProps} />;
+        })()}
       </div>
     </main>
   );
