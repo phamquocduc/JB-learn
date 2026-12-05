@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useRef, useEffect } from 'react';
+import React, { useState, useMemo, useRef, useEffect, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   ChevronLeftIcon,
@@ -19,12 +19,8 @@ import {
   getEffectiveCardStatus,
   parseExamples,
 } from '../constants/cards';
-import {
-  isCardDue,
-  isValidStudyRating,
-  precomputeNextStudyPlan,
-  resolveStudyTransition,
-} from '../services/ankiScheduler';
+import { isCardDue } from '../services/ankiScheduler';
+import { useStudyNavigation } from '../hooks/useStudyNavigation';
 
 export default function PracticeView({
   cards = [],
@@ -37,77 +33,50 @@ export default function PracticeView({
 }) {
   const { t } = useTranslation(['study', 'common']);
   const [selectedAnswerByCard, setSelectedAnswerByCard] = useState({});
-  const [returnState, setReturnState] = useState(() => ({
-    baseProp: initialReturnCardId,
-    value: initialReturnCardId,
-  }));
-  const [skippedDueIds, setSkippedDueIds] = useState([]);
-  const pendingNextCardIdRef = useRef(null);
-  const returnCardIdRef = useRef(initialReturnCardId);
-  const skippedDueIdsRef = useRef([]);
-  const srsMapRef = useRef(srsMap);
+  const activeCardKeyRef = useRef('');
 
-  const effectiveReturnCardId =
-    returnState.baseProp === initialReturnCardId
-      ? returnState.value
-      : initialReturnCardId;
-
-  const setReturnCardId = (nextVal) => {
-    setReturnState({ baseProp: initialReturnCardId, value: nextVal });
-  };
-
-  useEffect(() => {
-    srsMapRef.current = srsMap;
-  }, [srsMap]);
-
-  useEffect(() => {
-    returnCardIdRef.current = effectiveReturnCardId;
-  }, [effectiveReturnCardId]);
-  const activeIndex =
-    cards.length === 0 ? 0 : Math.min(currentIndex, cards.length - 1);
-  const currentCard = cards[activeIndex] || cards[0] || null;
-  const currentCardId = currentCard?.id ?? null;
-
-  // Pre-compute the next study card plan in advance whenever deck, SRS state, or current position updates
-  const precomputedPlan = useMemo(
-    () =>
-      precomputeNextStudyPlan(
-        cards,
-        srsMap,
-        activeIndex,
-        currentCardId,
-        {
-          returnCardId: effectiveReturnCardId,
-          excludedDueCardIds: skippedDueIds,
-        }
-      ),
-    [cards, srsMap, activeIndex, currentCardId, effectiveReturnCardId, skippedDueIds]
-  );
-  const precomputedPlanRef = useRef(precomputedPlan);
-  useEffect(() => {
-    precomputedPlanRef.current = precomputedPlan;
-  }, [precomputedPlan]);
-
-  // Keep index aligned with target card ID if a status filter removes the rated card from `cards`
-  useEffect(() => {
-    if (pendingNextCardIdRef.current != null) {
-      const targetId = pendingNextCardIdRef.current;
-      pendingNextCardIdRef.current = null;
-      if (
-        cards.length > 0 &&
-        String(cards[activeIndex]?.id) !== String(targetId)
-      ) {
-        const idx = cards.findIndex((c) => String(c.id) === String(targetId));
-        if (idx >= 0) {
-          onIndexChange?.(idx, targetId);
-        } else {
-          onIndexChange?.(0, cards[0]?.id ?? null);
-        }
+  const clearCardAnswers = useCallback((extraCardId = null) => {
+    const outgoingKey = activeCardKeyRef.current;
+    const extraKey = extraCardId != null ? String(extraCardId) : '';
+    if (!outgoingKey && !extraKey) return;
+    setSelectedAnswerByCard((prev) => {
+      if (!(outgoingKey in prev) && (!extraKey || !(extraKey in prev))) {
+        return prev;
       }
-    }
-  }, [cards, activeIndex, onIndexChange]);
+      const next = { ...prev };
+      if (outgoingKey) delete next[outgoingKey];
+      if (extraKey) delete next[extraKey];
+      return next;
+    });
+  }, []);
+
+  const handleBeforeNavigate = useCallback(
+    ({ targetCardId }) => {
+      clearCardAnswers(targetCardId);
+    },
+    [clearCardAnswers]
+  );
+
+  const {
+    activeIndex,
+    currentCard,
+    handleNext,
+    handlePrev,
+    handleRate,
+  } = useStudyNavigation({
+    cards,
+    currentIndex,
+    srsMap,
+    initialReturnCardId,
+    onIndexChange,
+    onStatusChange,
+    onNavigate: handleBeforeNavigate,
+  });
 
   const cardKey = currentCard ? String(currentCard.id || activeIndex) : '';
+  useEffect(() => {
+    activeCardKeyRef.current = cardKey;
+  }, [cardKey]);
   const selectedIdx = cardKey ? selectedAnswerByCard[cardKey] : undefined;
   const isAnswered = typeof selectedIdx === 'number';
 
@@ -167,89 +136,6 @@ export default function PracticeView({
       ...prev,
       [cardKey]: idx,
     }));
-  };
-
-  const clearCardAnswers = (extraCardId = null) => {
-    const extraKey = extraCardId != null ? String(extraCardId) : '';
-    if (!cardKey && !extraKey) return;
-    setSelectedAnswerByCard((prev) => {
-      if (!(cardKey in prev) && (!extraKey || !(extraKey in prev))) return prev;
-      const next = { ...prev };
-      if (cardKey) delete next[cardKey];
-      if (extraKey) delete next[extraKey];
-      return next;
-    });
-  };
-
-  const applyImmediatePracticeChange = (
-    targetIndex,
-    targetCardId = null,
-    nextReturnCardId = undefined
-  ) => {
-    if (cards.length === 0) return;
-    let resolvedIdx = targetIndex;
-    if (targetCardId != null) {
-      const foundIdx = cards.findIndex(
-        (c) => String(c.id) === String(targetCardId)
-      );
-      if (foundIdx >= 0) {
-        resolvedIdx = foundIdx;
-      }
-    }
-    resolvedIdx = Math.max(0, Math.min(resolvedIdx, cards.length - 1));
-    clearCardAnswers(targetCardId ?? cards[resolvedIdx]?.id);
-    pendingNextCardIdRef.current = targetCardId;
-    onIndexChange?.(resolvedIdx, targetCardId, nextReturnCardId);
-  };
-
-  const handlePrev = () => {
-    if (cards.length === 0) return;
-    const transition = resolveStudyTransition(
-      precomputedPlan,
-      'prev',
-      cards,
-      srsMapRef.current,
-      activeIndex,
-      currentCardId,
-      {
-        returnCardId: returnCardIdRef.current,
-        excludedDueCardIds: skippedDueIdsRef.current,
-      }
-    );
-    skippedDueIdsRef.current = transition.nextSkippedDueIds;
-    setSkippedDueIds(transition.nextSkippedDueIds);
-    returnCardIdRef.current = transition.resumeCardId;
-    setReturnCardId(transition.resumeCardId);
-    applyImmediatePracticeChange(
-      transition.targetIndex,
-      transition.targetCardId,
-      transition.resumeCardId
-    );
-  };
-
-  const handleNext = () => {
-    if (cards.length === 0) return;
-    const transition = resolveStudyTransition(
-      precomputedPlan,
-      'next',
-      cards,
-      srsMapRef.current,
-      activeIndex,
-      currentCardId,
-      {
-        returnCardId: returnCardIdRef.current,
-        excludedDueCardIds: skippedDueIdsRef.current,
-      }
-    );
-    skippedDueIdsRef.current = transition.nextSkippedDueIds;
-    setSkippedDueIds(transition.nextSkippedDueIds);
-    returnCardIdRef.current = transition.resumeCardId;
-    setReturnCardId(transition.resumeCardId);
-    applyImmediatePracticeChange(
-      transition.targetIndex,
-      transition.targetCardId,
-      transition.resumeCardId
-    );
   };
 
   return (
@@ -364,38 +250,7 @@ export default function PracticeView({
               currentStatus={currentStatus}
               srsState={currentSrs}
               showIntervals
-              onRate={(nextStatus) => {
-                const preRatePlan =
-                  precomputedPlanRef.current || precomputedPlan;
-                const result = onStatusChange?.(currentCard.id, nextStatus);
-                const latestSrsMap =
-                  result?.srsMap || srsMapRef.current || srsMap;
-                srsMapRef.current = latestSrsMap;
-
-                if (isValidStudyRating(nextStatus) && cards.length > 0) {
-                  const transition = resolveStudyTransition(
-                    preRatePlan,
-                    'rate',
-                    cards,
-                    latestSrsMap,
-                    activeIndex,
-                    currentCard.id,
-                    {
-                      returnCardId: returnCardIdRef.current,
-                      excludedDueCardIds: [],
-                    }
-                  );
-                  skippedDueIdsRef.current = [];
-                  setSkippedDueIds([]);
-                  returnCardIdRef.current = transition.resumeCardId;
-                  setReturnCardId(transition.resumeCardId);
-                  applyImmediatePracticeChange(
-                    transition.targetIndex,
-                    transition.targetCardId,
-                    transition.resumeCardId
-                  );
-                }
-              }}
+              onRate={handleRate}
             />
           </div>
         )}

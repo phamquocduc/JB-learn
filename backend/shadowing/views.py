@@ -21,17 +21,15 @@ from shadowing.serializers import (
     UserShadowingProgressSerializer,
 )
 from shadowing.services.cloudinary import (
-    delete_media,
     generate_client_upload_signature,
     is_cloudinary_configured,
-    upload_media,
 )
+from shadowing.services.storage import get_media_storage_adapter
 from shadowing.services.transcription import (
     extract_youtube_id,
     extract_youtube_transcript,
     generate_exercises_from_segments,
     transcribe_audio,
-    transcribe_audio_offline,
 )
 from users.rbac import (
     enforce_guest_access,
@@ -40,6 +38,59 @@ from users.rbac import (
 )
 
 logger = logging.getLogger(__name__)
+
+
+def _build_extraction_payload(segments: list, **meta) -> dict:
+    """Shared transcript extraction pipeline finalizer."""
+    exercises = generate_exercises_from_segments(segments)
+    duration_seconds = int(round(segments[-1]["end"])) if segments else 0
+    return {
+        **meta,
+        "duration_seconds": duration_seconds,
+        "segments": segments,
+        "exercises": exercises,
+        "total_segments": len(segments),
+        "total_exercises": len(exercises),
+    }
+
+
+def _create_transcript_extractor(*, youtube_url: str | None, media_file):
+    """Factory returning the appropriate transcript extraction strategy."""
+    if youtube_url:
+        def extract_youtube() -> dict:
+            youtube_id = extract_youtube_id(youtube_url)
+            if not youtube_id:
+                raise ValueError(
+                    _("Không thể nhận diện YouTube Video ID từ liên kết được cung cấp.")
+                )
+            segments = extract_youtube_transcript(youtube_id)
+            return _build_extraction_payload(
+                segments,
+                media_source="youtube",
+                youtube_id=youtube_id,
+                youtube_url=youtube_url,
+            )
+
+        return extract_youtube
+
+    def extract_uploaded_media() -> dict:
+        suffix = Path(media_file.name).suffix or ".mp3"
+        with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as tmp:
+            for chunk in media_file.chunks():
+                tmp.write(chunk)
+            tmp_path = tmp.name
+
+        try:
+            segments = transcribe_audio(tmp_path)
+            return _build_extraction_payload(
+                segments,
+                media_source="upload",
+                filename=media_file.name,
+            )
+        finally:
+            Path(tmp_path).unlink(missing_ok=True)
+
+    return extract_uploaded_media
 
 
 class ShadowingVideoViewSet(viewsets.ModelViewSet):
@@ -159,26 +210,19 @@ class ShadowingVideoViewSet(viewsets.ModelViewSet):
             if last_end > 0:
                 extra_kwargs["duration_seconds"] = int(round(last_end))
 
-        # Upload media file to Cloudinary if configured (prevents ephemeral storage loss and free server OOM)
         media_file = self.request.FILES.get("media_file") or self.request.FILES.get("file")
-        if media_file and is_cloudinary_configured():
-            try:
-                c_res = upload_media(media_file, folder="shadowing_media", resource_type="auto")
-                extra_kwargs["media_url"] = c_res.get("secure_url", "")
-                extra_kwargs["cloudinary_public_id"] = c_res.get("public_id", "")
-                if not serializer.validated_data.get("thumbnail_url") and c_res.get("thumbnail_url"):
-                    extra_kwargs["thumbnail_url"] = c_res["thumbnail_url"]
-                if not extra_kwargs.get("duration_seconds") and c_res.get("duration_seconds"):
-                    extra_kwargs["duration_seconds"] = c_res["duration_seconds"]
-                extra_kwargs["media_file"] = None
-            except Exception as exc:
-                logger.warning("Cloudinary upload failed, falling back to local file storage: %s", exc)
+        if media_file:
+            storage_extra = get_media_storage_adapter().store_uploaded_media(
+                media_file,
+                has_thumbnail=bool(serializer.validated_data.get("thumbnail_url")),
+                has_duration=bool(extra_kwargs.get("duration_seconds")),
+            )
+            extra_kwargs.update(storage_extra)
 
         serializer.save(**extra_kwargs)
 
     def perform_destroy(self, instance):
-        if instance.cloudinary_public_id:
-            delete_media(instance.cloudinary_public_id)
+        get_media_storage_adapter().delete_stored_media(instance)
         super().perform_destroy(instance)
 
     @action(detail=False, methods=["get", "post"], permission_classes=[AllowAny])
@@ -276,54 +320,11 @@ class ShadowingVideoViewSet(viewsets.ModelViewSet):
             )
 
         try:
-            if youtube_url:
-                youtube_id = extract_youtube_id(youtube_url)
-                if not youtube_id:
-                    msg = _("Không thể nhận diện YouTube Video ID từ liên kết được cung cấp.")
-                    return Response(
-                        {"detail": msg, "error": msg},
-                        status=status.HTTP_400_BAD_REQUEST,
-                    )
-                segments = extract_youtube_transcript(youtube_id)
-                exercises = generate_exercises_from_segments(segments)
-                duration_seconds = int(round(segments[-1]["end"])) if segments else 0
-                return Response(
-                    {
-                        "media_source": "youtube",
-                        "youtube_id": youtube_id,
-                        "youtube_url": youtube_url,
-                        "duration_seconds": duration_seconds,
-                        "segments": segments,
-                        "exercises": exercises,
-                        "total_segments": len(segments),
-                        "total_exercises": len(exercises),
-                    }
-                )
-
-            # Processing uploaded media file with Groq Whisper API (or offline faster-whisper fallback)
-            suffix = Path(media_file.name).suffix or ".mp3"
-            with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as tmp:
-                for chunk in media_file.chunks():
-                    tmp.write(chunk)
-                tmp_path = tmp.name
-
-            try:
-                segments = transcribe_audio(tmp_path)
-                exercises = generate_exercises_from_segments(segments)
-                duration_seconds = int(round(segments[-1]["end"])) if segments else 0
-                return Response(
-                    {
-                        "media_source": "upload",
-                        "filename": media_file.name,
-                        "duration_seconds": duration_seconds,
-                        "segments": segments,
-                        "exercises": exercises,
-                        "total_segments": len(segments),
-                        "total_exercises": len(exercises),
-                    }
-                )
-            finally:
-                Path(tmp_path).unlink(missing_ok=True)
+            extractor = _create_transcript_extractor(
+                youtube_url=youtube_url,
+                media_file=media_file,
+            )
+            return Response(extractor())
 
         except (ValueError, IndexError) as exc:
             err_msg = str(exc)

@@ -94,7 +94,7 @@ def transcribe_with_groq(file_path_or_buffer, model: Optional[str] = None) -> li
     Transcribes audio using Groq Whisper Cloud API (Whisper Large v3 / Large v3 Turbo).
     Consumes zero local server RAM and returns structured segments with Furigana.
     """
-    from .transcription import format_furigana, tokenize_words
+    from .transcription import build_transcript_segments
 
     api_key = get_groq_api_key()
     if not api_key:
@@ -202,26 +202,7 @@ def transcribe_with_groq(file_path_or_buffer, model: Optional[str] = None) -> li
                     }
                 ]
 
-        segments = []
-        for idx, seg in enumerate(raw_segments):
-            text = str(seg.get("text", "")).strip()
-            if not text:
-                continue
-            start = round(float(seg.get("start", 0.0)), 2)
-            end = round(max(start + 0.1, float(seg.get("end", start + 1.0))), 2)
-            ruby = format_furigana(text)
-            words = tokenize_words(text)
-            segments.append(
-                {
-                    "id": idx + 1,
-                    "start": start,
-                    "end": end,
-                    "text": text,
-                    "ruby_text": ruby,
-                    "meaning": "",
-                    "words": words,
-                }
-            )
+        segments = build_transcript_segments(raw_segments)
 
         logger.info("Groq transcription successful: %d segments extracted.", len(segments))
         return segments

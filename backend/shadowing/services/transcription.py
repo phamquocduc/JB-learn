@@ -1,5 +1,8 @@
+from abc import ABC, abstractmethod
 import logging
+import os
 import re
+from typing import Any, Iterable
 from urllib.parse import parse_qs, urlparse
 
 from django.conf import settings
@@ -241,6 +244,49 @@ def extract_youtube_id(url_or_id: str) -> str:
     return val
 
 
+def build_transcript_segments(raw_items: Iterable[Any]) -> list[dict[str, Any]]:
+    """
+    Shared NLP pipeline step normalizing raw transcript items into Shadowing segments
+    with Furigana (`ruby_text`) and tokenized words.
+    """
+    segments: list[dict[str, Any]] = []
+    for item in raw_items or []:
+        if isinstance(item, dict):
+            raw_text = str(item.get("text", "")).replace("\n", " ").strip()
+            start_val = item.get("start", 0.0)
+            if "end" in item and item.get("end") is not None:
+                end_val = float(item.get("end"))
+            else:
+                dur_val = max(0.1, float(item.get("duration", 2.0) or 2.0))
+                end_val = float(start_val) + dur_val
+        else:
+            raw_text = str(getattr(item, "text", "")).replace("\n", " ").strip()
+            start_val = getattr(item, "start", 0.0)
+            if hasattr(item, "end") and getattr(item, "end") is not None:
+                end_val = float(getattr(item, "end"))
+            else:
+                dur_val = max(0.1, float(getattr(item, "duration", 2.0) or 2.0))
+                end_val = float(start_val) + dur_val
+
+        if not raw_text:
+            continue
+
+        start = round(float(start_val), 2)
+        end = round(max(start + 0.1, end_val), 2)
+        segments.append(
+            {
+                "id": len(segments) + 1,
+                "start": start,
+                "end": end,
+                "text": raw_text,
+                "ruby_text": format_furigana(raw_text),
+                "meaning": "",
+                "words": tokenize_words(raw_text),
+            }
+        )
+    return segments
+
+
 def extract_youtube_transcript(youtube_url_or_id: str) -> list:
     """
     Fetches transcript for a YouTube video using youtube-transcript-api,
@@ -306,31 +352,7 @@ def extract_youtube_transcript(youtube_url_or_id: str) -> list:
             _("Lỗi khi trích xuất phụ đề YouTube: %(error)s") % {"error": exc}
         ) from exc
 
-    segments = []
-    for idx, item in enumerate(raw_snippets):
-        text_val = item.get("text", "") if isinstance(item, dict) else getattr(item, "text", "")
-        raw_text = str(text_val).replace("\n", " ").strip()
-        if not raw_text:
-            continue
-        start_val = item.get("start", 0.0) if isinstance(item, dict) else getattr(item, "start", 0.0)
-        dur_val = item.get("duration", 2.0) if isinstance(item, dict) else getattr(item, "duration", 2.0)
-        start = round(float(start_val), 2)
-        duration = max(0.1, float(dur_val))
-        end = round(start + duration, 2)
-        ruby = format_furigana(raw_text)
-        words = tokenize_words(raw_text)
-        segments.append(
-            {
-                "id": len(segments) + 1,
-                "start": start,
-                "end": end,
-                "text": raw_text,
-                "ruby_text": ruby,
-                "meaning": "",
-                "words": words,
-            }
-        )
-    return segments
+    return build_transcript_segments(raw_snippets)
 
 
 def transcribe_audio_offline(file_path_or_buffer) -> list:
@@ -369,28 +391,7 @@ def transcribe_audio_offline(file_path_or_buffer) -> list:
             word_timestamps=True,
             condition_on_previous_text=False,
         )
-
-        segments = []
-        for seg in segments_gen:
-            text = seg.text.strip()
-            if not text:
-                continue
-            start = round(float(seg.start), 2)
-            end = round(max(start + 0.1, float(seg.end)), 2)
-            ruby = format_furigana(text)
-            words = tokenize_words(text)
-            segments.append(
-                {
-                    "id": len(segments) + 1,
-                    "start": start,
-                    "end": end,
-                    "text": text,
-                    "ruby_text": ruby,
-                    "meaning": "",
-                    "words": words,
-                }
-            )
-        return segments
+        return build_transcript_segments(segments_gen)
     except IndexError as idx_err:
         logger.warning("Transcription decode failed with IndexError (audio stream missing/truncated): %s", idx_err)
         raise ValueError(
@@ -406,20 +407,46 @@ def transcribe_audio_offline(file_path_or_buffer) -> list:
         ) from exc
 
 
-def transcribe_audio(file_path_or_buffer) -> list:
-    """
-    Unified audio transcription dispatcher.
-    Uses Groq Whisper Cloud API (Whisper Large v3) when GROQ_API_KEY is configured.
-    Falls back to local faster-whisper model when Groq is not configured.
-    """
-    from .groq import is_groq_configured, transcribe_with_groq
+class AudioTranscriptionStrategy(ABC):
+    """Strategy interface for audio-to-segments transcription providers."""
 
-    if is_groq_configured():
+    @abstractmethod
+    def transcribe(self, file_path_or_buffer: Any) -> list:
+        ...
+
+
+class GroqTranscriptionStrategy(AudioTranscriptionStrategy):
+    def transcribe(self, file_path_or_buffer: Any) -> list:
+        from .groq import transcribe_with_groq
+
         logger.info("GROQ_API_KEY is configured. Dispatching transcription to Groq Cloud Whisper API...")
         return transcribe_with_groq(file_path_or_buffer)
 
-    logger.info("GROQ_API_KEY not configured. Falling back to local faster-whisper model...")
-    return transcribe_audio_offline(file_path_or_buffer)
+
+class OfflineWhisperTranscriptionStrategy(AudioTranscriptionStrategy):
+    def transcribe(self, file_path_or_buffer: Any) -> list:
+        logger.info("GROQ_API_KEY not configured. Falling back to local faster-whisper model...")
+        return transcribe_audio_offline(file_path_or_buffer)
+
+
+class AudioTranscriptionFactory:
+    """Factory selecting the active AudioTranscriptionStrategy from runtime config."""
+
+    @staticmethod
+    def get_strategy() -> AudioTranscriptionStrategy:
+        from .groq import is_groq_configured
+
+        if is_groq_configured():
+            return GroqTranscriptionStrategy()
+        return OfflineWhisperTranscriptionStrategy()
+
+
+def transcribe_audio(file_path_or_buffer) -> list:
+    """
+    Unified audio transcription dispatcher backed by AudioTranscriptionFactory.
+    """
+    strategy = AudioTranscriptionFactory.get_strategy()
+    return strategy.transcribe(file_path_or_buffer)
 
 
 def generate_exercises_from_segments(segments: list) -> list:

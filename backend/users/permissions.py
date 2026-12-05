@@ -107,6 +107,34 @@ class HasAdminAccess(BasePermission):
         )
 
 
+class ModuleAccessPermission(BasePermission):
+    """
+    Chain-of-Responsibility DRF permission enforcing:
+    1. Guest access policy (`auth.guest_mode`)
+    2. Module enabled / maintenance state (`required_module_key`)
+    3. Read permission codes (`read_permission_codes`) on list/retrieve actions
+    """
+
+    def has_permission(self, request, view):
+        from users.rbac import (
+            enforce_guest_access,
+            enforce_module_enabled,
+            enforce_view_permission,
+        )
+
+        enforce_guest_access(request)
+        module_key = getattr(view, "required_module_key", "")
+        if module_key:
+            enforce_module_enabled(module_key, request.user)
+
+        read_actions = getattr(view, "read_permission_actions", ("list", "retrieve"))
+        read_codes = getattr(view, "read_permission_codes", ())
+        action = getattr(view, "action", None)
+        if read_codes and (action in read_actions or (action is None and request.method in SAFE_METHODS)):
+            enforce_view_permission(request.user, tuple(read_codes))
+        return True
+
+
 def require_any_perm(request, codes: list[str], message: str = "") -> None:
     user = getattr(request, "user", None)
     if (
