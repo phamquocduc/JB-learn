@@ -590,6 +590,20 @@ export default function HomePage({ defaultScope = 'all' }) {
     [cards, selectedStatus, filterCardsByStatus]
   );
 
+  const handleFetchAllTableCards = useCallback(async () => {
+    if (!tableHasNext) {
+      return filteredCards;
+    }
+    const data = await fetchCards(buildFetchParams());
+    return filterCardsByStatus(data.results || [], selectedStatus);
+  }, [
+    tableHasNext,
+    filteredCards,
+    buildFetchParams,
+    filterCardsByStatus,
+    selectedStatus,
+  ]);
+
   const safeIndex = useMemo(() => {
     if (filteredCards.length === 0) return 0;
     if (currentCardId != null) {
@@ -1020,6 +1034,7 @@ export default function HomePage({ defaultScope = 'all' }) {
               onLoadMore={handleLoadMoreTable}
               hasMore={tableHasNext}
               loadingMore={loadingMoreTable}
+              onFetchAllCards={handleFetchAllTableCards}
             />
           )}
         </div>

@@ -1,9 +1,20 @@
 import React from 'react';
+import { splitInlineReading } from '../../constants/cards';
 
 const RUBY_PATTERN = /([一-龯々ヶ]+)\s*[（(]([ぁ-んァ-ンー・]+)[）)]/g;
 
-export default function RubyText({ text = '', reading = '', className = '' }) {
+export default function RubyText({
+  text = '',
+  reading = '',
+  showFurigana = true,
+  className = '',
+}) {
   if (!text) return null;
+
+  if (!showFurigana) {
+    const { cleanWord } = splitInlineReading(text);
+    return <span className={`font-jp ${className}`}>{cleanWord || text}</span>;
+  }
 
   const matches = Array.from(text.matchAll(RUBY_PATTERN));
 

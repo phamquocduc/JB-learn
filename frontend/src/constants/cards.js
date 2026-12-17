@@ -269,3 +269,250 @@ export function parseExamples(exampleStr) {
   flushCurrent();
   return results;
 }
+
+const INLINE_RUBY_SPLIT_REGEX =
+  /([一-龯々ヶ]+)\s*[（(]([ぁ-んァ-ンー・]+)[）)]/g;
+const KANJI_CHAR_REGEX = /[一-龯々ヶ]/;
+const PURE_KANA_READING_REGEX = /^[\s\u3040-\u30ffー・,、/]+$/;
+
+/**
+ * Splits inline ruby patterns like "片道（かたみち）" into base word and reading.
+ */
+export function splitInlineReading(rawText) {
+  const text = String(rawText || '').trim();
+  if (!text) {
+    return { cleanWord: '', reading: '', hasInlineReading: false };
+  }
+
+  let hasMatch = false;
+  const cleanWord = text
+    .replace(INLINE_RUBY_SPLIT_REGEX, (_, kanji) => {
+      hasMatch = true;
+      return kanji;
+    })
+    .trim();
+
+  if (!hasMatch) {
+    return { cleanWord: text, reading: '', hasInlineReading: false };
+  }
+
+  const reading = text
+    .replace(INLINE_RUBY_SPLIT_REGEX, (_, __, kana) => kana)
+    .trim();
+
+  return { cleanWord, reading, hasInlineReading: true };
+}
+
+/**
+ * Extracts normalized front/back fields from any card, maintaining backward
+ * compatibility with legacy cards that embed readings or Han-Viet in front_text/conjugation.
+ */
+export function extractCardFields(card) {
+  if (!card) {
+    return {
+      rawFront: '',
+      cleanWord: '',
+      reading: '',
+      hanViet: '',
+      conjugation: '',
+      hanVietOrConj: '',
+      meaning: '',
+      usageNotes: '',
+      examples: '',
+      hasKanji: false,
+    };
+  }
+
+  const rawFront = String(card.front_text || card.grammar || '').trim();
+  const { cleanWord, reading: inlineReading } = splitInlineReading(rawFront);
+  const extra =
+    card.extra_data && typeof card.extra_data === 'object'
+      ? card.extra_data
+      : {};
+  const conjugation = String(card.conjugation || '').trim();
+  const cardType = card.card_type || '';
+
+  let reading = String(extra.reading || '').trim();
+  if (!reading && inlineReading) {
+    reading = inlineReading;
+  }
+
+  let hanViet = String(extra.han_viet || '').trim();
+
+  if (cardType === 'kanji' && conjugation) {
+    if (conjugation.includes('•')) {
+      const parts = conjugation.split('•').map((p) => p.trim());
+      if (!reading && parts[0]) reading = parts[0];
+      if (!hanViet && parts[1]) hanViet = parts[1];
+    } else if (!reading && PURE_KANA_READING_REGEX.test(conjugation)) {
+      reading = conjugation;
+    } else if (!hanViet && !JP_CHAR_REGEX.test(conjugation)) {
+      hanViet = conjugation;
+    }
+  }
+
+  const hanVietOrConj =
+    cardType === 'kanji'
+      ? hanViet ||
+        (!PURE_KANA_READING_REGEX.test(conjugation) && conjugation !== reading
+          ? conjugation
+          : '')
+      : conjugation;
+
+  return {
+    rawFront,
+    cleanWord: cleanWord || rawFront,
+    reading,
+    hanViet,
+    conjugation,
+    hanVietOrConj,
+    meaning: String(card.meaning || '').trim(),
+    usageNotes: String(card.usage_notes || '').trim(),
+    examples: String(card.examples || '').trim(),
+    hasKanji: KANJI_CHAR_REGEX.test(cleanWord || rawFront),
+  };
+}
+
+function normalizeJapaneseInput(value) {
+  return String(value || '')
+    .normalize('NFKC')
+    .replace(/[\u30a1-\u30f6]/g, (ch) =>
+      String.fromCharCode(ch.charCodeAt(0) - 0x60)
+    )
+    .replace(/[\s・,、。~～\-_/／]+/g, ' ')
+    .trim()
+    .toLowerCase();
+}
+
+function normalizeMeaningToken(value) {
+  return String(value || '')
+    .normalize('NFKC')
+    .toLowerCase()
+    .replace(/\s+/g, ' ')
+    .replace(/[.!?。]+$/g, '')
+    .trim();
+}
+
+/**
+ * Returns the canonical target answer and acceptable variants for a given fill column.
+ */
+export function getFillTarget(card, columnKey) {
+  const fields = extractCardFields(card);
+
+  if (columnKey === 'word') {
+    const expected = fields.cleanWord || fields.rawFront;
+    if (!expected) return { hasTarget: false, expected: '', variants: [] };
+    const strippedGrammar = expected
+      .replace(/^[~～…]+/, '')
+      .replace(/\s*\(\d+\)\s*$/, '')
+      .trim();
+    const variants = [fields.cleanWord, fields.rawFront, strippedGrammar]
+      .filter(Boolean)
+      .map((v) => v.normalize('NFKC').replace(/\s+/g, '').toLowerCase());
+    return {
+      hasTarget: true,
+      expected,
+      variants: Array.from(new Set(variants)),
+      mode: 'jp',
+    };
+  }
+
+  if (columnKey === 'reading') {
+    // Pure kana words (no Kanji) can still be checked if no explicit reading
+    const expected =
+      fields.reading || (!fields.hasKanji ? fields.cleanWord : '');
+    if (!expected) return { hasTarget: false, expected: '', variants: [] };
+    const rawParts = expected
+      .split(/[・,、/;；|]+/)
+      .map((p) => p.replace(/\([^)]*\)|（[^）]*）/g, '').trim())
+      .filter(Boolean);
+    const variants = [expected, ...rawParts]
+      .map((v) => normalizeJapaneseInput(v).replace(/\s+/g, ''))
+      .filter(Boolean);
+    return {
+      hasTarget: true,
+      expected,
+      variants: Array.from(new Set(variants)),
+      mode: 'kana',
+    };
+  }
+
+  if (columnKey === 'meaning') {
+    const expected = fields.meaning;
+    if (!expected) return { hasTarget: false, expected: '', variants: [] };
+    const withoutParens = expected.replace(/\([^)]*\)|（[^）]*）/g, '').trim();
+    const segments = withoutParens
+      .split(/[,;/•|]+/)
+      .map((s) => normalizeMeaningToken(s))
+      .filter((s) => s.length >= 1);
+    const variants = [
+      normalizeMeaningToken(expected),
+      normalizeMeaningToken(withoutParens),
+      ...segments,
+    ].filter(Boolean);
+    return {
+      hasTarget: true,
+      expected,
+      variants: Array.from(new Set(variants)),
+      mode: 'text',
+    };
+  }
+
+  if (columnKey === 'hanVietOrConj') {
+    const expected = fields.hanVietOrConj;
+    if (!expected) return { hasTarget: false, expected: '', variants: [] };
+    const parts = expected
+      .split(/[,;/•|\n]+/)
+      .map((s) => normalizeMeaningToken(s))
+      .filter(Boolean);
+    const variants = [normalizeMeaningToken(expected), ...parts].filter(Boolean);
+    return {
+      hasTarget: true,
+      expected,
+      variants: Array.from(new Set(variants)),
+      mode: 'text',
+    };
+  }
+
+  return { hasTarget: false, expected: '', variants: [] };
+}
+
+/**
+ * Evaluates a user's fill-in answer for a specific card and column.
+ */
+export function checkFillAnswer(card, columnKey, userInput) {
+  const target = getFillTarget(card, columnKey);
+  if (!target.hasTarget) {
+    return { hasTarget: false, expected: '', isCorrect: null };
+  }
+
+  const trimmed = String(userInput || '').trim();
+  if (!trimmed) {
+    return { hasTarget: true, expected: target.expected, isCorrect: false };
+  }
+
+  if (target.mode === 'jp') {
+    const norm = trimmed.normalize('NFKC').replace(/\s+/g, '').toLowerCase();
+    return {
+      hasTarget: true,
+      expected: target.expected,
+      isCorrect: target.variants.includes(norm),
+    };
+  }
+
+  if (target.mode === 'kana') {
+    const norm = normalizeJapaneseInput(trimmed).replace(/\s+/g, '');
+    return {
+      hasTarget: true,
+      expected: target.expected,
+      isCorrect: target.variants.includes(norm),
+    };
+  }
+
+  const normText = normalizeMeaningToken(trimmed);
+  return {
+    hasTarget: true,
+    expected: target.expected,
+    isCorrect: target.variants.includes(normText),
+  };
+}

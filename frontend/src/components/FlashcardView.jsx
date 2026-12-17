@@ -21,6 +21,7 @@ import {
   getStudyStatusLabel,
   getEffectiveCardStatus,
   parseExamples,
+  extractCardFields,
 } from '../constants/cards';
 import { isCardDue } from '../services/ankiScheduler';
 import { useStudyNavigation } from '../hooks/useStudyNavigation';
@@ -163,8 +164,10 @@ export default function FlashcardView({
     );
   }
 
-  const frontText = currentCard.front_text || currentCard.grammar;
-  const reading = currentCard.extra_data?.reading || '';
+  const cardFields = extractCardFields(currentCard);
+  const frontText = cardFields.rawFront;
+  const speakText = cardFields.cleanWord || frontText;
+  const reading = cardFields.reading;
   const isKanjiCard = currentCard.card_type === 'kanji';
   const currentSrs = srsMap[String(currentCard.id)] || null;
   const currentStatus =
@@ -302,7 +305,7 @@ export default function FlashcardView({
                       </div>
                     )}
 
-                  <AudioPlayer text={frontText} />
+                  <AudioPlayer text={speakText} />
                 </>
               )}
             </div>
@@ -329,7 +332,7 @@ export default function FlashcardView({
                       {currentCard.conjugation}
                     </div>
                   )}
-                  <AudioPlayer text={frontText} />
+                  <AudioPlayer text={speakText} />
                 </div>
 
                 <div className="w-full bg-sky-50 border border-sky-200 rounded-surface px-4 py-3.5 sm:px-6 sm:py-4 text-sky-900 font-semibold text-base sm:text-lg text-center">

@@ -273,61 +273,79 @@ export default function Skeleton({
 
   if (variant === 'table') {
     return (
-      <Card
-        className="overflow-hidden"
+      <div
+        className="flex flex-col gap-3"
         aria-busy="true"
         aria-label={t('skeleton.table')}
       >
-        <div className="hidden sm:block overflow-x-auto">
-          <div className="bg-slate-50 border-b border-slate-200 py-2.5 px-3 sm:px-4 grid grid-cols-6 gap-4">
-            <div className="h-4 w-12 bg-slate-200/80 rounded-control animate-pulse" />
-            <div className="h-4 w-24 bg-slate-200/80 rounded-control animate-pulse" />
-            <div className="h-4 w-32 bg-slate-200/80 rounded-control animate-pulse" />
-            <div className="h-4 w-28 bg-slate-200/80 rounded-control animate-pulse" />
-            <div className="h-4 w-20 bg-slate-200/80 rounded-control animate-pulse mx-auto" />
-            <div className="h-4 w-20 bg-slate-200/80 rounded-control animate-pulse ml-auto" />
+        <Card className="p-2.5 sm:p-3 flex flex-col xl:flex-row xl:items-center justify-between gap-2.5">
+          <div className="flex flex-wrap items-center gap-0.5 bg-slate-100 border border-slate-200 p-0.5 rounded-control self-start">
+            <div className="h-7 w-16 bg-slate-200 rounded-control animate-pulse" />
+            <div className="h-7 w-36 bg-slate-100 rounded-control animate-pulse" />
+            <div className="h-7 w-32 bg-slate-100 rounded-control animate-pulse" />
+            <div className="h-7 w-32 bg-slate-100 rounded-control animate-pulse" />
           </div>
-          <div className="divide-y divide-slate-200">
+          <div className="flex items-center gap-1.5 justify-end">
+            <div className="h-8 w-28 bg-slate-100 rounded-control animate-pulse" />
+            <div className="h-8 w-24 bg-slate-100 rounded-control animate-pulse" />
+          </div>
+        </Card>
+
+        <Card className="overflow-hidden">
+          <div className="hidden sm:block overflow-x-auto">
+            <div className="bg-slate-50 border-b border-slate-200 py-2.5 px-3 sm:px-4 grid grid-cols-7 gap-4">
+              <div className="h-4 w-10 bg-slate-200/80 rounded-control animate-pulse" />
+              <div className="h-4 w-24 bg-slate-200/80 rounded-control animate-pulse" />
+              <div className="h-4 w-20 bg-slate-200/80 rounded-control animate-pulse" />
+              <div className="h-4 w-28 bg-slate-200/80 rounded-control animate-pulse" />
+              <div className="h-4 w-24 bg-slate-200/80 rounded-control animate-pulse" />
+              <div className="h-4 w-20 bg-slate-200/80 rounded-control animate-pulse mx-auto" />
+              <div className="h-4 w-20 bg-slate-200/80 rounded-control animate-pulse ml-auto" />
+            </div>
+            <div className="divide-y divide-slate-200">
+              {Array.from({ length: count }).map((_, idx) => (
+                <div
+                  key={idx}
+                  className="py-2.5 px-3 sm:px-4 grid grid-cols-7 items-center gap-4"
+                >
+                  <div className="h-[22px] w-14 bg-slate-100 rounded-badge animate-pulse" />
+                  <div className="h-5 w-28 bg-slate-100 rounded-control animate-pulse" />
+                  <div className="h-5 w-24 bg-slate-100 rounded-control animate-pulse" />
+                  <div className="h-5 w-40 bg-slate-100 rounded-control animate-pulse" />
+                  <div className="h-5 w-24 bg-slate-100 rounded-control animate-pulse" />
+                  <div className="h-[22px] w-20 bg-slate-100 rounded-badge animate-pulse mx-auto" />
+                  <div className="flex items-center justify-end gap-1.5">
+                    <div className="h-8 w-8 sm:h-9 sm:w-9 bg-slate-100 rounded-control animate-pulse" />
+                    <div className="h-8 w-16 bg-slate-100 rounded-control animate-pulse" />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="sm:hidden divide-y divide-slate-200">
             {Array.from({ length: count }).map((_, idx) => (
-              <div
-                key={idx}
-                className="py-2.5 px-3 sm:px-4 grid grid-cols-6 items-center gap-4"
-              >
-                <div className="h-[22px] w-14 bg-slate-100 rounded-badge animate-pulse" />
-                <div className="h-5 w-32 bg-slate-100 rounded-control animate-pulse" />
-                <div className="h-5 w-44 bg-slate-100 rounded-control animate-pulse" />
-                <div className="h-5 w-28 bg-slate-100 rounded-control animate-pulse" />
-                <div className="h-[22px] w-20 bg-slate-100 rounded-badge animate-pulse mx-auto" />
-                <div className="flex items-center justify-end gap-1.5">
-                  <div className="h-8 w-8 sm:h-9 sm:w-9 bg-slate-100 rounded-control animate-pulse" />
-                  <div className="h-8 w-16 bg-slate-100 rounded-control animate-pulse" />
+              <div key={idx} className="p-3 flex flex-col gap-2.5">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex flex-col gap-1.5">
+                    <div className="h-5 w-36 bg-slate-100 rounded-control animate-pulse" />
+                    <div className="h-3.5 w-24 bg-slate-100 rounded-control animate-pulse" />
+                    <div className="h-4 w-48 bg-slate-100 rounded-control animate-pulse" />
+                  </div>
+                  <div className="h-[22px] w-20 bg-slate-100 rounded-badge animate-pulse shrink-0" />
+                </div>
+                <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-200">
+                  <div className="h-[22px] w-14 bg-slate-100 rounded-badge animate-pulse" />
+                  <div className="flex items-center gap-1.5">
+                    <div className="h-8 w-8 bg-slate-100 rounded-control animate-pulse" />
+                    <div className="h-8 w-16 bg-slate-100 rounded-control animate-pulse" />
+                  </div>
                 </div>
               </div>
             ))}
           </div>
-        </div>
-
-        <div className="sm:hidden divide-y divide-slate-200">
-          {Array.from({ length: count }).map((_, idx) => (
-            <div key={idx} className="p-3 flex flex-col gap-2.5">
-              <div className="flex items-start justify-between gap-2">
-                <div className="flex flex-col gap-1.5">
-                  <div className="h-5 w-36 bg-slate-100 rounded-control animate-pulse" />
-                  <div className="h-4 w-48 bg-slate-100 rounded-control animate-pulse" />
-                </div>
-                <div className="h-[22px] w-20 bg-slate-100 rounded-badge animate-pulse shrink-0" />
-              </div>
-              <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-200">
-                <div className="h-[22px] w-14 bg-slate-100 rounded-badge animate-pulse" />
-                <div className="flex items-center gap-1.5">
-                  <div className="h-8 w-8 bg-slate-100 rounded-control animate-pulse" />
-                  <div className="h-8 w-16 bg-slate-100 rounded-control animate-pulse" />
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
-      </Card>
+        </Card>
+      </div>
     );
   }
 
