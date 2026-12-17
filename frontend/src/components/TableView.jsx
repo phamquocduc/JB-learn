@@ -107,6 +107,17 @@ const PRESET_DEFINITIONS = [
   },
 ];
 
+function resolveActivePreset(columns) {
+  const fills = FILLABLE_COLUMN_KEYS.filter((k) => columns?.[k] === 'fill');
+  if (fills.length === 0) return 'lookup';
+  if (fills.length === 1) {
+    if (fills[0] === 'reading') return 'kanjiToReading';
+    if (fills[0] === 'word') return 'fillWord';
+    if (fills[0] === 'meaning') return 'vocabToMeaning';
+  }
+  return 'custom';
+}
+
 function loadSavedTableConfig() {
   if (typeof window === 'undefined') return DEFAULT_TABLE_CONFIG;
   try {
@@ -127,7 +138,7 @@ function loadSavedTableConfig() {
       }
     }
     return {
-      preset: typeof parsed?.preset === 'string' ? parsed.preset : 'custom',
+      preset: resolveActivePreset(nextCols),
       showFurigana:
         typeof parsed?.showFurigana === 'boolean' ? parsed.showFurigana : true,
       columns: nextCols,
@@ -213,6 +224,11 @@ export default function TableView({
   );
   const hasFillColumns = fillColumnKeys.length > 0;
 
+  const activePresetId = useMemo(
+    () => resolveActivePreset(config.columns),
+    [config.columns]
+  );
+
   const applyPreset = (presetDef) => {
     setConfig((prev) => ({
       ...prev,
@@ -250,7 +266,7 @@ export default function TableView({
       }
       return {
         ...prev,
-        preset: 'custom',
+        preset: resolveActivePreset(nextCols),
         columns: nextCols,
       };
     });
@@ -797,7 +813,6 @@ export default function TableView({
           onChange={(e) =>
             setConfig((prev) => ({
               ...prev,
-              preset: 'custom',
               showFurigana: e.target.checked,
             }))
           }
@@ -838,7 +853,7 @@ export default function TableView({
           className="flex flex-wrap items-center gap-0.5 bg-slate-100 border border-slate-200 p-0.5 rounded-control self-start"
         >
           {PRESET_DEFINITIONS.map((preset) => {
-            const isActive = config.preset === preset.id;
+            const isActive = activePresetId === preset.id;
             return (
               <button
                 key={preset.id}
