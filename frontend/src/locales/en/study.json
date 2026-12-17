@@ -120,7 +120,7 @@
     "resetQuiz": "Practice again"
   },
   "table": {
-    "ariaLabel": "Flashcard lookup table",
+    "ariaLabel": "Flashcard lookup and fill-in table",
     "detailButton": "Details",
     "editAria": "Edit card {{frontText}}",
     "deleteAria": "Delete card {{frontText}}",
@@ -128,11 +128,53 @@
     "dueBadge": "Due for review",
     "columns": {
       "lesson": "Lesson",
-      "front": "Front",
+      "front": "Word / Kanji",
+      "word": "Word / Kanji",
+      "reading": "Reading",
       "meaning": "Meaning",
-      "conjugation": "Conjugation / Reading",
+      "conjugation": "Sino-Viet / Usage",
+      "hanVietOrConj": "Sino-Viet / Usage",
+      "notes": "Notes & Examples",
       "status": "Status",
       "actions": "Actions"
+    },
+    "presets": {
+      "lookup": "Lookup",
+      "kanjiToReading": "Kanji → Fill Hiragana",
+      "fillWord": "Meaning → Fill Kanji",
+      "vocabToMeaning": "Vocab → Fill Meaning"
+    },
+    "columnMode": {
+      "show": "View",
+      "fill": "Fill",
+      "hide": "Hide",
+      "toggleAria": "Switch {{column}} column to {{nextMode}} mode"
+    },
+    "toolbar": {
+      "columnsConfig": "Columns",
+      "columnsConfigTitle": "Column display & fill config",
+      "showFurigana": "Show Furigana above Kanji",
+      "resetColumns": "Reset default",
+      "closeConfigAria": "Close column configuration",
+      "scoreBadge": "Correct {{correct}} / {{total}}",
+      "checkAll": "Check all",
+      "resetFill": "Reset",
+      "export": "Export",
+      "exporting": "Exporting...",
+      "exportWorksheet": "Blank out fill columns (Worksheet)",
+      "exportCsv": "Export CSV",
+      "exportExcel": "Export Excel",
+      "exportPdf": "Print / Export PDF",
+      "exportSuccess": "Exported flashcard list",
+      "exportError": "Could not export flashcard data"
+    },
+    "fill": {
+      "placeholder": "Type answer...",
+      "revealAria": "Show answer",
+      "hideAria": "Hide answer",
+      "answerPrefix": "Answer:",
+      "correct": "Correct",
+      "incorrect": "Incorrect"
     },
     "studyHere": "Study from this card"
   },
@@ -211,9 +253,17 @@
     "saveCourseButton": "Save course",
     "creatingCourse": "Creating...",
     "frontLabel": "Front *",
+    "frontVocabLabel": "Vocabulary *",
+    "frontKanjiLabel": "Kanji character *",
+    "frontGrammarLabel": "Grammar pattern *",
     "frontPlaceholder": "Word, grammar pattern, or kanji",
-    "readingLabel": "Reading / Furigana",
+    "readingLabel": "Reading",
     "readingPlaceholder": "Hiragana or phonetic reading",
+    "hanVietLabel": "Sino-Vietnamese",
+    "grammarStructureLabel": "Connection structure",
+    "vocabConjugationLabel": "Collocation / Conjugation",
+    "showOptionalBack": "Add notes & examples",
+    "hideOptionalBack": "Hide notes & examples",
     "meaningLabel": "Meaning / Definition *",
     "meaningPlaceholder": "Concise Vietnamese meaning",
     "meaningEnLabel": "Meaning / Definition (English)",

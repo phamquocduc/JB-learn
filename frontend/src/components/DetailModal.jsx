@@ -16,6 +16,7 @@ import {
   getStudyStatusLabel,
   getEffectiveCardStatus,
   parseExamples,
+  extractCardFields,
 } from '../constants/cards';
 import { isCardDue } from '../services/ankiScheduler';
 
@@ -42,8 +43,10 @@ export default function DetailModal({
 
   if (!card) return null;
 
-  const frontText = card.front_text || card.grammar;
-  const reading = card.extra_data?.reading || '';
+  const cardFields = extractCardFields(card);
+  const frontText = cardFields.rawFront;
+  const speakText = cardFields.cleanWord || frontText;
+  const reading = cardFields.reading;
   const displayStatus = getEffectiveCardStatus(status, srsState);
   const isDue = Boolean(
     srsState &&
@@ -132,7 +135,7 @@ export default function DetailModal({
             >
               <RubyText text={frontText} reading={reading} />
             </h2>
-            <AudioPlayer text={frontText} />
+            <AudioPlayer text={speakText} />
           </div>
 
           <div>

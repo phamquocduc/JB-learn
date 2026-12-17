@@ -1,10 +1,19 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { XMarkIcon, PlusIcon } from '@heroicons/react/24/outline';
+import {
+  XMarkIcon,
+  PlusIcon,
+  ChevronDownIcon,
+} from '@heroicons/react/24/outline';
 import Button from './ui/Button';
 import Dropdown from './ui/Dropdown';
 import Checkbox from './ui/Checkbox';
-import { getCardTypeOptions, JLPT_LEVELS } from '../constants/cards';
+import {
+  getCardTypeOptions,
+  JLPT_LEVELS,
+  extractCardFields,
+  splitInlineReading,
+} from '../constants/cards';
 import { createCourse } from '../services/api';
 
 const BASE_INPUT_CLASS =
@@ -36,6 +45,11 @@ export default function CardFormModal({
     );
   }, [isEditing, defaultCourseId, courses]);
 
+  const initialExtracted = useMemo(
+    () => extractCardFields(initialCard),
+    [initialCard]
+  );
+
   const [cardType, setCardType] = useState(
     () =>
       initialCard?.card_type ||
@@ -57,9 +71,9 @@ export default function CardFormModal({
   const [lesson, setLesson] = useState(
     () => initialCard?.lesson || defaultLesson || t('study:cardForm.defaultLesson')
   );
-  const [frontText, setFrontText] = useState(
-    () => initialCard?.front_text || initialCard?.grammar || ''
-  );
+  const [frontText, setFrontText] = useState(() => initialExtracted.cleanWord);
+  const [reading, setReading] = useState(() => initialExtracted.reading);
+  const [hanViet, setHanViet] = useState(() => initialExtracted.hanViet);
   const [contentLang, setContentLang] = useState('vi');
   const [meaning, setMeaning] = useState(
     () => initialCard?.source_values?.meaning ?? initialCard?.meaning ?? ''
@@ -86,6 +100,14 @@ export default function CardFormModal({
   );
   const [enExamples, setEnExamples] = useState(
     () => initialCard?.translations?.en?.examples || ''
+  );
+  const [showOptionalBackFields, setShowOptionalBackFields] = useState(() =>
+    Boolean(
+      (initialCard?.source_values?.usage_notes ?? initialCard?.usage_notes) ||
+        (initialCard?.source_values?.examples ?? initialCard?.examples) ||
+        initialCard?.translations?.en?.usage_notes ||
+        initialCard?.translations?.en?.examples
+    )
   );
   const [isPublic, setIsPublic] = useState(() =>
     initialCard
@@ -249,13 +271,51 @@ export default function CardFormModal({
       return;
     }
 
+    let finalFront = frontText.trim();
+    let finalReading = reading.trim();
+    const finalHanViet = hanViet.trim();
+
+    if (cardType !== 'grammar') {
+      const split = splitInlineReading(finalFront);
+      if (split.hasInlineReading) {
+        finalFront = split.cleanWord;
+        if (!finalReading) {
+          finalReading = split.reading;
+        }
+      }
+    }
+
+    const existingExtra =
+      initialCard?.extra_data && typeof initialCard.extra_data === 'object'
+        ? { ...initialCard.extra_data }
+        : {};
+    if (cardType !== 'grammar') {
+      if (finalReading) {
+        existingExtra.reading = finalReading;
+      } else {
+        delete existingExtra.reading;
+      }
+    }
+    if (cardType === 'kanji') {
+      if (finalHanViet) {
+        existingExtra.han_viet = finalHanViet;
+      } else {
+        delete existingExtra.han_viet;
+      }
+    }
+
+    const finalConjugation =
+      cardType === 'kanji'
+        ? [finalReading, finalHanViet].filter(Boolean).join(' • ')
+        : conjugation.trim();
+
     const existingTranslations =
       initialCard?.translations && typeof initialCard.translations === 'object'
         ? initialCard.translations
         : {};
     const enFields = {
       meaning: enMeaning.trim(),
-      conjugation: enConjugation.trim(),
+      conjugation: cardType === 'grammar' ? enConjugation.trim() : '',
       usage_notes: enUsageNotes.trim(),
       examples: enExamples.trim(),
     };
@@ -272,11 +332,12 @@ export default function CardFormModal({
       level,
       course: courseId ? Number(courseId) : null,
       lesson: lesson.trim(),
-      front_text: frontText.trim(),
+      front_text: finalFront,
       meaning: meaning.trim(),
-      conjugation: conjugation.trim(),
+      conjugation: finalConjugation,
       usage_notes: usageNotes.trim(),
       examples: examples.trim(),
+      extra_data: existingExtra,
       translations: nextTranslations,
       is_public: Boolean(isPublic),
       ...(isEditing && updateAllInCourse ? { update_all_in_course: true } : {}),
@@ -290,6 +351,8 @@ export default function CardFormModal({
       } else {
         setHasCreatedCard(true);
         setFrontText('');
+        setReading('');
+        setHanViet('');
         setContentLang('vi');
         setMeaning('');
         setConjugation('');
@@ -309,6 +372,17 @@ export default function CardFormModal({
       setErrorMessage(err.message || t('study:cardForm.errors.saveFailed'));
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  const handleFrontBlur = () => {
+    if (cardType === 'grammar' || !frontText) return;
+    const split = splitInlineReading(frontText);
+    if (split.hasInlineReading && split.cleanWord) {
+      setFrontText(split.cleanWord);
+      if (!reading.trim() && split.reading) {
+        setReading(split.reading);
+      }
     }
   };
 
@@ -600,46 +674,109 @@ export default function CardFormModal({
             </div>
           )}
 
-          {/* Front Text */}
-          <div>
-            <label
-              htmlFor="card-front-text"
-              className="block text-xs font-medium text-slate-700 mb-1.5"
-            >
-              {t('study:cardForm.frontLabel')}
-            </label>
-            <input
-              ref={frontInputRef}
-              id="card-front-text"
-              type="text"
-              value={frontText}
-              aria-invalid={Boolean(fieldErrors.frontText)}
-              aria-describedby={
-                fieldErrors.frontText ? 'card-front-text-error' : undefined
-              }
-              onChange={(e) => {
-                const val = e.target.value;
-                setFrontText(val);
-                if (fieldErrors.frontText && val.trim()) {
-                  setFieldErrors((prev) => ({ ...prev, frontText: '' }));
-                }
-              }}
-              className={`${BASE_INPUT_CLASS} font-jp ${
-                fieldErrors.frontText ? INVALID_INPUT_CLASS : VALID_INPUT_CLASS
-              }`}
-            />
-            {fieldErrors.frontText && (
-              <p
-                id="card-front-text-error"
-                role="alert"
-                className="mt-1.5 text-xs font-medium text-red-600"
+          {/* Japanese Content (Type-specific structured inputs) */}
+          <div
+            className={`grid grid-cols-1 gap-3 ${
+              cardType === 'kanji' ? 'sm:grid-cols-3' : 'sm:grid-cols-2'
+            }`}
+          >
+            <div>
+              <label
+                htmlFor="card-front-text"
+                className="block text-xs font-medium text-slate-700 mb-1.5"
               >
-                {fieldErrors.frontText}
-              </p>
+                {cardType === 'kanji'
+                  ? t('study:cardForm.frontKanjiLabel')
+                  : cardType === 'vocabulary'
+                    ? t('study:cardForm.frontVocabLabel')
+                    : t('study:cardForm.frontGrammarLabel')}
+              </label>
+              <input
+                ref={frontInputRef}
+                id="card-front-text"
+                type="text"
+                value={frontText}
+                aria-invalid={Boolean(fieldErrors.frontText)}
+                aria-describedby={
+                  fieldErrors.frontText ? 'card-front-text-error' : undefined
+                }
+                onBlur={handleFrontBlur}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setFrontText(val);
+                  if (fieldErrors.frontText && val.trim()) {
+                    setFieldErrors((prev) => ({ ...prev, frontText: '' }));
+                  }
+                }}
+                className={`${BASE_INPUT_CLASS} font-jp ${
+                  fieldErrors.frontText ? INVALID_INPUT_CLASS : VALID_INPUT_CLASS
+                }`}
+              />
+              {fieldErrors.frontText && (
+                <p
+                  id="card-front-text-error"
+                  role="alert"
+                  className="mt-1.5 text-xs font-medium text-red-600"
+                >
+                  {fieldErrors.frontText}
+                </p>
+              )}
+            </div>
+
+            {cardType === 'grammar' ? (
+              <div>
+                <label
+                  htmlFor="card-conjugation"
+                  className="block text-xs font-medium text-slate-700 mb-1.5"
+                >
+                  {t('study:cardForm.grammarStructureLabel')}
+                </label>
+                <input
+                  id="card-conjugation"
+                  type="text"
+                  value={conjugation}
+                  onChange={(e) => setConjugation(e.target.value)}
+                  className={`${BASE_INPUT_CLASS} ${VALID_INPUT_CLASS} font-jp`}
+                />
+              </div>
+            ) : (
+              <div>
+                <label
+                  htmlFor="card-reading"
+                  className="block text-xs font-medium text-slate-700 mb-1.5"
+                >
+                  {t('study:cardForm.readingLabel')}
+                </label>
+                <input
+                  id="card-reading"
+                  type="text"
+                  value={reading}
+                  onChange={(e) => setReading(e.target.value)}
+                  className={`${BASE_INPUT_CLASS} ${VALID_INPUT_CLASS} font-jp`}
+                />
+              </div>
+            )}
+
+            {cardType === 'kanji' && (
+              <div>
+                <label
+                  htmlFor="card-han-viet"
+                  className="block text-xs font-medium text-slate-700 mb-1.5"
+                >
+                  {t('study:cardForm.hanVietLabel')}
+                </label>
+                <input
+                  id="card-han-viet"
+                  type="text"
+                  value={hanViet}
+                  onChange={(e) => setHanViet(e.target.value)}
+                  className={`${BASE_INPUT_CLASS} ${VALID_INPUT_CLASS}`}
+                />
+              </div>
             )}
           </div>
 
-          {/* Bilingual Translatable Content Tabs */}
+          {/* Bilingual Back Face (Level 1 Simplified) */}
           <div className="pt-2 border-t border-slate-200 flex flex-col gap-3.5">
             <div
               role="tablist"
@@ -681,168 +818,186 @@ export default function CardFormModal({
             </div>
 
             {contentLang === 'vi' ? (
-              <>
-                {/* Meaning */}
-                <div>
-                  <label
-                    htmlFor="card-meaning"
-                    className="block text-xs font-medium text-slate-700 mb-1.5"
-                  >
-                    {t('study:cardForm.meaningLabel')}
-                  </label>
-                  <input
-                    ref={meaningInputRef}
-                    id="card-meaning"
-                    type="text"
-                    value={meaning}
-                    aria-invalid={Boolean(fieldErrors.meaning)}
-                    aria-describedby={
-                      fieldErrors.meaning ? 'card-meaning-error' : undefined
+              <div>
+                <label
+                  htmlFor="card-meaning"
+                  className="block text-xs font-medium text-slate-700 mb-1.5"
+                >
+                  {t('study:cardForm.meaningLabel')}
+                </label>
+                <input
+                  ref={meaningInputRef}
+                  id="card-meaning"
+                  type="text"
+                  value={meaning}
+                  aria-invalid={Boolean(fieldErrors.meaning)}
+                  aria-describedby={
+                    fieldErrors.meaning ? 'card-meaning-error' : undefined
+                  }
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setMeaning(val);
+                    if (fieldErrors.meaning && val.trim()) {
+                      setFieldErrors((prev) => ({ ...prev, meaning: '' }));
                     }
-                    onChange={(e) => {
-                      const val = e.target.value;
-                      setMeaning(val);
-                      if (fieldErrors.meaning && val.trim()) {
-                        setFieldErrors((prev) => ({ ...prev, meaning: '' }));
-                      }
-                    }}
-                    className={`${BASE_INPUT_CLASS} ${
-                      fieldErrors.meaning ? INVALID_INPUT_CLASS : VALID_INPUT_CLASS
-                    }`}
-                  />
-                  {fieldErrors.meaning && (
-                    <p
-                      id="card-meaning-error"
-                      role="alert"
-                      className="mt-1.5 text-xs font-medium text-red-600"
-                    >
-                      {fieldErrors.meaning}
-                    </p>
-                  )}
-                </div>
-
-                {/* Conjugation / Pronunciation */}
-                <div>
-                  <label
-                    htmlFor="card-conjugation"
-                    className="block text-xs font-medium text-slate-700 mb-1.5"
+                  }}
+                  className={`${BASE_INPUT_CLASS} ${
+                    fieldErrors.meaning ? INVALID_INPUT_CLASS : VALID_INPUT_CLASS
+                  }`}
+                />
+                {fieldErrors.meaning && (
+                  <p
+                    id="card-meaning-error"
+                    role="alert"
+                    className="mt-1.5 text-xs font-medium text-red-600"
                   >
-                    {t('study:cardForm.conjugationLabel')}
-                  </label>
-                  <input
-                    id="card-conjugation"
-                    type="text"
-                    value={conjugation}
-                    onChange={(e) => setConjugation(e.target.value)}
-                    className={`${BASE_INPUT_CLASS} ${VALID_INPUT_CLASS} font-jp`}
-                  />
-                </div>
-
-                {/* Usage Notes */}
-                <div>
-                  <label
-                    htmlFor="card-usage-notes"
-                    className="block text-xs font-medium text-slate-700 mb-1.5"
-                  >
-                    {t('study:cardForm.usageNotesLabel')}
-                  </label>
-                  <textarea
-                    id="card-usage-notes"
-                    rows={2}
-                    value={usageNotes}
-                    onChange={(e) => setUsageNotes(e.target.value)}
-                    className="w-full px-3.5 py-2 rounded-control border border-slate-200 bg-white hover:border-slate-300 text-slate-900 text-sm transition-colors duration-150 focus:border-sky-700 focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-sky-700 resize-y"
-                  />
-                </div>
-
-                {/* Examples */}
-                <div>
-                  <label
-                    htmlFor="card-examples"
-                    className="block text-xs font-medium text-slate-700 mb-1.5"
-                  >
-                    {t('study:cardForm.examplesLabel')}
-                  </label>
-                  <textarea
-                    id="card-examples"
-                    rows={3}
-                    value={examples}
-                    onChange={(e) => setExamples(e.target.value)}
-                    className="w-full px-3.5 py-2 rounded-control border border-slate-200 bg-white hover:border-slate-300 text-slate-900 text-sm font-jp transition-colors duration-150 focus:border-sky-700 focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-sky-700 resize-y"
-                  />
-                </div>
-              </>
+                    {fieldErrors.meaning}
+                  </p>
+                )}
+              </div>
             ) : (
-              <>
-                {/* English Meaning */}
-                <div>
-                  <label
-                    htmlFor="card-meaning-en"
-                    className="block text-xs font-medium text-slate-700 mb-1.5"
-                  >
-                    {t('study:cardForm.meaningEnLabel')}
-                  </label>
-                  <input
-                    id="card-meaning-en"
-                    type="text"
-                    value={enMeaning}
-                    onChange={(e) => setEnMeaning(e.target.value)}
-                    className={`${BASE_INPUT_CLASS} ${VALID_INPUT_CLASS}`}
-                  />
-                </div>
-
-                {/* English Conjugation / Reading note */}
-                <div>
-                  <label
-                    htmlFor="card-conjugation-en"
-                    className="block text-xs font-medium text-slate-700 mb-1.5"
-                  >
-                    {t('study:cardForm.conjugationEnLabel')}
-                  </label>
-                  <input
-                    id="card-conjugation-en"
-                    type="text"
-                    value={enConjugation}
-                    onChange={(e) => setEnConjugation(e.target.value)}
-                    className={`${BASE_INPUT_CLASS} ${VALID_INPUT_CLASS} font-jp`}
-                  />
-                </div>
-
-                {/* English Usage Notes */}
-                <div>
-                  <label
-                    htmlFor="card-usage-notes-en"
-                    className="block text-xs font-medium text-slate-700 mb-1.5"
-                  >
-                    {t('study:cardForm.usageNotesEnLabel')}
-                  </label>
-                  <textarea
-                    id="card-usage-notes-en"
-                    rows={2}
-                    value={enUsageNotes}
-                    onChange={(e) => setEnUsageNotes(e.target.value)}
-                    className="w-full px-3.5 py-2 rounded-control border border-slate-200 bg-white hover:border-slate-300 text-slate-900 text-sm transition-colors duration-150 focus:border-sky-700 focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-sky-700 resize-y"
-                  />
-                </div>
-
-                {/* English Examples */}
-                <div>
-                  <label
-                    htmlFor="card-examples-en"
-                    className="block text-xs font-medium text-slate-700 mb-1.5"
-                  >
-                    {t('study:cardForm.examplesEnLabel')}
-                  </label>
-                  <textarea
-                    id="card-examples-en"
-                    rows={3}
-                    value={enExamples}
-                    onChange={(e) => setEnExamples(e.target.value)}
-                    className="w-full px-3.5 py-2 rounded-control border border-slate-200 bg-white hover:border-slate-300 text-slate-900 text-sm font-jp transition-colors duration-150 focus:border-sky-700 focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-sky-700 resize-y"
-                  />
-                </div>
-              </>
+              <div>
+                <label
+                  htmlFor="card-meaning-en"
+                  className="block text-xs font-medium text-slate-700 mb-1.5"
+                >
+                  {t('study:cardForm.meaningEnLabel')}
+                </label>
+                <input
+                  id="card-meaning-en"
+                  type="text"
+                  value={enMeaning}
+                  onChange={(e) => setEnMeaning(e.target.value)}
+                  className={`${BASE_INPUT_CLASS} ${VALID_INPUT_CLASS}`}
+                />
+              </div>
             )}
+
+            <button
+              type="button"
+              onClick={() => setShowOptionalBackFields((prev) => !prev)}
+              aria-expanded={showOptionalBackFields}
+              className="inline-flex items-center gap-1.5 text-xs font-medium text-sky-700 hover:text-sky-800 self-start cursor-pointer"
+            >
+              <ChevronDownIcon
+                className={`w-4 h-4 transition-transform duration-150 ${
+                  showOptionalBackFields ? 'rotate-180' : ''
+                }`}
+                aria-hidden="true"
+              />
+              <span>
+                {showOptionalBackFields
+                  ? t('study:cardForm.hideOptionalBack')
+                  : t('study:cardForm.showOptionalBack')}
+              </span>
+            </button>
+
+            {showOptionalBackFields &&
+              (contentLang === 'vi' ? (
+                <div className="flex flex-col gap-3.5 pt-1">
+                  {cardType === 'vocabulary' && (
+                    <div>
+                      <label
+                        htmlFor="card-vocab-conjugation"
+                        className="block text-xs font-medium text-slate-700 mb-1.5"
+                      >
+                        {t('study:cardForm.vocabConjugationLabel')}
+                      </label>
+                      <input
+                        id="card-vocab-conjugation"
+                        type="text"
+                        value={conjugation}
+                        onChange={(e) => setConjugation(e.target.value)}
+                        className={`${BASE_INPUT_CLASS} ${VALID_INPUT_CLASS} font-jp`}
+                      />
+                    </div>
+                  )}
+
+                  <div>
+                    <label
+                      htmlFor="card-usage-notes"
+                      className="block text-xs font-medium text-slate-700 mb-1.5"
+                    >
+                      {t('study:cardForm.usageNotesLabel')}
+                    </label>
+                    <textarea
+                      id="card-usage-notes"
+                      rows={2}
+                      value={usageNotes}
+                      onChange={(e) => setUsageNotes(e.target.value)}
+                      className="w-full px-3.5 py-2 rounded-control border border-slate-200 bg-white hover:border-slate-300 text-slate-900 text-sm transition-colors duration-150 focus:border-sky-700 focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-sky-700 resize-y"
+                    />
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="card-examples"
+                      className="block text-xs font-medium text-slate-700 mb-1.5"
+                    >
+                      {t('study:cardForm.examplesLabel')}
+                    </label>
+                    <textarea
+                      id="card-examples"
+                      rows={3}
+                      value={examples}
+                      onChange={(e) => setExamples(e.target.value)}
+                      className="w-full px-3.5 py-2 rounded-control border border-slate-200 bg-white hover:border-slate-300 text-slate-900 text-sm font-jp transition-colors duration-150 focus:border-sky-700 focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-sky-700 resize-y"
+                    />
+                  </div>
+                </div>
+              ) : (
+                <div className="flex flex-col gap-3.5 pt-1">
+                  {cardType === 'grammar' && (
+                    <div>
+                      <label
+                        htmlFor="card-conjugation-en"
+                        className="block text-xs font-medium text-slate-700 mb-1.5"
+                      >
+                        {t('study:cardForm.conjugationEnLabel')}
+                      </label>
+                      <input
+                        id="card-conjugation-en"
+                        type="text"
+                        value={enConjugation}
+                        onChange={(e) => setEnConjugation(e.target.value)}
+                        className={`${BASE_INPUT_CLASS} ${VALID_INPUT_CLASS} font-jp`}
+                      />
+                    </div>
+                  )}
+
+                  <div>
+                    <label
+                      htmlFor="card-usage-notes-en"
+                      className="block text-xs font-medium text-slate-700 mb-1.5"
+                    >
+                      {t('study:cardForm.usageNotesEnLabel')}
+                    </label>
+                    <textarea
+                      id="card-usage-notes-en"
+                      rows={2}
+                      value={enUsageNotes}
+                      onChange={(e) => setEnUsageNotes(e.target.value)}
+                      className="w-full px-3.5 py-2 rounded-control border border-slate-200 bg-white hover:border-slate-300 text-slate-900 text-sm transition-colors duration-150 focus:border-sky-700 focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-sky-700 resize-y"
+                    />
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="card-examples-en"
+                      className="block text-xs font-medium text-slate-700 mb-1.5"
+                    >
+                      {t('study:cardForm.examplesEnLabel')}
+                    </label>
+                    <textarea
+                      id="card-examples-en"
+                      rows={3}
+                      value={enExamples}
+                      onChange={(e) => setEnExamples(e.target.value)}
+                      className="w-full px-3.5 py-2 rounded-control border border-slate-200 bg-white hover:border-slate-300 text-slate-900 text-sm font-jp transition-colors duration-150 focus:border-sky-700 focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-sky-700 resize-y"
+                    />
+                  </div>
+                </div>
+              ))}
           </div>
 
           {/* Action Buttons */}

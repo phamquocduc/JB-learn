@@ -50,7 +50,10 @@ class CardQuerySet(models.QuerySet):
         return self.filter(
             Q(front_text__icontains=q)
             | Q(meaning__icontains=q)
+            | Q(conjugation__icontains=q)
             | Q(examples__icontains=q)
+            | Q(extra_data__reading__icontains=q)
+            | Q(extra_data__han_viet__icontains=q)
             | Q(translations__en__meaning__icontains=q)
             | Q(translations__en__examples__icontains=q)
         )

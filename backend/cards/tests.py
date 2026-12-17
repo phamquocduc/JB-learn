@@ -1639,6 +1639,42 @@ class CardBulkUpdateInCourseTestCase(APITestCase):
         self.assertEqual(self.course_a.level, Card.JLPTLevel.N3)
 
 
+class CardExtraDataSearchTestCase(APITestCase):
+    def setUp(self):
+        self.card_vocab = Card.objects.create(
+            card_type=Card.CardType.VOCABULARY,
+            level=Card.JLPTLevel.N3,
+            lesson="Bài 1",
+            front_text="片道",
+            meaning="Một chiều",
+            extra_data={"reading": "かたみち"},
+            is_public=True,
+        )
+        self.card_kanji = Card.objects.create(
+            card_type=Card.CardType.KANJI,
+            level=Card.JLPTLevel.N3,
+            lesson="Bài 1",
+            front_text="涙",
+            meaning="Nước mắt",
+            conjugation="なみだ • LỆ",
+            extra_data={"reading": "なみだ", "han_viet": "LỆ"},
+            is_public=True,
+        )
+        self.url = reverse("cards:card-list")
+
+    def test_search_matches_extra_data_reading_and_han_viet(self):
+        res_reading = self.client.get(f"{self.url}?search=かたみち")
+        self.assertEqual(res_reading.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(res_reading.data["results"]), 1)
+        self.assertEqual(res_reading.data["results"][0]["id"], self.card_vocab.id)
+
+        res_han_viet = self.client.get(f"{self.url}?search=LỆ")
+        self.assertEqual(res_han_viet.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(res_han_viet.data["results"]), 1)
+        self.assertEqual(res_han_viet.data["results"][0]["id"], self.card_kanji.id)
+
+
+
 
 
 
