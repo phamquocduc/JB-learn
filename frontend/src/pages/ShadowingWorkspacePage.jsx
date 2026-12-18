@@ -14,6 +14,7 @@ import {
 import Badge from '../components/ui/Badge';
 import Skeleton from '../components/ui/Skeleton';
 import EmptyState from '../components/ui/EmptyState';
+import SegmentedTabs from '../components/ui/SegmentedTabs';
 import ShadowingModeStage from '../components/shadowing/modes/ShadowingModeStage';
 import PronunciationModeStage from '../components/shadowing/modes/PronunciationModeStage';
 import ListeningModeStage from '../components/shadowing/modes/ListeningModeStage';
@@ -300,10 +301,14 @@ export default function ShadowingWorkspacePage() {
         </div>
 
         {/* Right: Mode Switcher Segmented Tabs */}
-        <div
-          role="tablist"
-          aria-label={t('shadowing:workspace.modesTabAria')}
-          className={`grid ${
+        <SegmentedTabs
+          ariaLabel={t('shadowing:workspace.modesTabAria')}
+          activeTab={effectiveMode}
+          onChange={(modeId) => {
+            setActiveMode(modeId);
+            player.pause();
+          }}
+          gridMobileColsClass={
             availableModes.length === 4
               ? 'grid-cols-4'
               : availableModes.length === 3
@@ -311,31 +316,13 @@ export default function ShadowingWorkspacePage() {
                 : availableModes.length === 2
                   ? 'grid-cols-2'
                   : 'grid-cols-1'
-          } sm:flex sm:items-center gap-1 bg-white border border-slate-200 p-1 rounded-control shrink-0`}
-        >
-          {availableModes.map((mode) => {
-            const isActive = effectiveMode === mode.id;
-            return (
-              <button
-                key={mode.id}
-                type="button"
-                role="tab"
-                aria-selected={isActive}
-                onClick={() => {
-                  setActiveMode(mode.id);
-                  player.pause();
-                }}
-                className={`inline-flex items-center justify-center h-8 px-2 sm:px-3 rounded-control text-xs font-medium leading-tight transition-colors duration-150 cursor-pointer ${
-                  isActive
-                    ? 'bg-sky-700 text-white'
-                    : 'text-slate-700 hover:text-slate-900 hover:bg-slate-100'
-                }`}
-              >
-                <span className="whitespace-nowrap">{t(mode.labelKey)}</span>
-              </button>
-            );
-          })}
-        </div>
+          }
+          className="shrink-0"
+          tabs={availableModes.map((mode) => ({
+            id: mode.id,
+            label: t(mode.labelKey),
+          }))}
+        />
       </header>
 
       {/* 2. Main Study Workspace (synchronized flex-1 container with HomePage) */}

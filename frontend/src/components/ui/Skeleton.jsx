@@ -33,7 +33,7 @@ export default function Skeleton({
               <div className="h-[22px] w-20 rounded-badge bg-slate-200/70 animate-pulse" />
               <div className="h-4 w-36 rounded-control bg-slate-200/70 animate-pulse" />
             </div>
-            <div className="h-8 w-24 rounded-control bg-slate-200/70 animate-pulse" />
+            <div className="h-8 w-24 rounded-full bg-slate-200/70 animate-pulse" />
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-slate-200">
             {Array.from({ length: 4 }).map((_, idx) => (
@@ -54,7 +54,7 @@ export default function Skeleton({
             <Card key={idx} className="overflow-hidden flex flex-col">
               <div className="px-3.5 sm:px-4 py-2.5 border-b border-slate-200 flex items-center justify-between gap-3">
                 <div className="h-5 w-44 rounded-control bg-slate-100 animate-pulse" />
-                <div className="h-8 w-20 rounded-control bg-slate-100 animate-pulse" />
+                <div className="h-8 w-20 rounded-full bg-slate-100 animate-pulse" />
               </div>
               <div className="divide-y divide-slate-200">
                 {Array.from({ length: 5 }).map((__, rowIdx) => (
@@ -96,8 +96,8 @@ export default function Skeleton({
                 <div className="h-[22px] w-20 bg-slate-100 rounded-badge animate-pulse" />
                 <div className="h-4 w-28 bg-slate-100 rounded-control animate-pulse" />
                 <div className="flex items-center justify-end gap-1">
-                  <div className="w-8 h-8 sm:w-9 sm:h-9 bg-slate-100 rounded-control animate-pulse" />
-                  <div className="w-8 h-8 sm:w-9 sm:h-9 bg-slate-100 rounded-control animate-pulse" />
+                  <div className="w-8 h-8 sm:w-9 sm:h-9 bg-slate-100 rounded-full animate-pulse" />
+                  <div className="w-8 h-8 sm:w-9 sm:h-9 bg-slate-100 rounded-full animate-pulse" />
                 </div>
               </div>
             ))}
@@ -113,8 +113,8 @@ export default function Skeleton({
               </div>
               <div className="h-4 w-48 bg-slate-100 rounded-control animate-pulse" />
               <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-200">
-                <div className="h-8 w-16 bg-slate-100 rounded-control animate-pulse" />
-                <div className="w-8 h-8 bg-slate-100 rounded-control animate-pulse" />
+                <div className="h-8 w-16 bg-slate-100 rounded-full animate-pulse" />
+                <div className="w-8 h-8 bg-slate-100 rounded-full animate-pulse" />
               </div>
             </div>
           ))}
@@ -256,11 +256,11 @@ export default function Skeleton({
             <div className="lg:hidden w-9 h-9 rounded-control bg-white border border-slate-200 animate-pulse shrink-0" />
           </div>
 
-          <div className="bg-white border border-slate-200 p-1 rounded-control flex items-center gap-1 overflow-hidden">
+          <div className="bg-slate-100 border border-slate-200 p-1 rounded-full flex items-center gap-0.5 overflow-hidden">
             {Array.from({ length: 6 }).map((_, idx) => (
               <div
                 key={idx}
-                className="h-8 w-24 rounded-control bg-slate-100 animate-pulse shrink-0"
+                className="h-8 sm:h-9 w-24 rounded-full bg-white/80 animate-pulse shrink-0"
               />
             ))}
           </div>
@@ -308,12 +308,12 @@ export default function Skeleton({
                   key={idx}
                   className="py-2.5 px-3 sm:px-4 grid grid-cols-7 items-center gap-4"
                 >
-                  <div className="h-[22px] w-14 bg-slate-100 rounded-badge animate-pulse" />
+                  <div className="h-[22px] w-14 bg-slate-100 rounded-full animate-pulse" />
                   <div className="h-5 w-28 bg-slate-100 rounded-control animate-pulse" />
                   <div className="h-5 w-24 bg-slate-100 rounded-control animate-pulse" />
                   <div className="h-5 w-40 bg-slate-100 rounded-control animate-pulse" />
                   <div className="h-5 w-24 bg-slate-100 rounded-control animate-pulse" />
-                  <div className="h-[22px] w-20 bg-slate-100 rounded-badge animate-pulse mx-auto" />
+                  <div className="h-[22px] w-20 bg-slate-100 rounded-full animate-pulse mx-auto" />
                   <div className="flex items-center justify-end gap-1.5">
                     <div className="h-8 w-8 sm:h-9 sm:w-9 bg-slate-100 rounded-control animate-pulse" />
                     <div className="h-8 w-16 bg-slate-100 rounded-control animate-pulse" />
@@ -332,10 +332,10 @@ export default function Skeleton({
                     <div className="h-3.5 w-24 bg-slate-100 rounded-control animate-pulse" />
                     <div className="h-4 w-48 bg-slate-100 rounded-control animate-pulse" />
                   </div>
-                  <div className="h-[22px] w-20 bg-slate-100 rounded-badge animate-pulse shrink-0" />
+                  <div className="h-[22px] w-20 bg-slate-100 rounded-full animate-pulse shrink-0" />
                 </div>
                 <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-200">
-                  <div className="h-[22px] w-14 bg-slate-100 rounded-badge animate-pulse" />
+                  <div className="h-[22px] w-14 bg-slate-100 rounded-full animate-pulse" />
                   <div className="flex items-center gap-1.5">
                     <div className="h-8 w-8 bg-slate-100 rounded-control animate-pulse" />
                     <div className="h-8 w-16 bg-slate-100 rounded-control animate-pulse" />
@@ -361,11 +361,11 @@ export default function Skeleton({
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
               <div className="h-4 w-36 bg-slate-100 rounded-control animate-pulse" />
-              <div className="hidden sm:block h-5 w-10 bg-slate-100 rounded-badge animate-pulse" />
-              <div className="hidden sm:block h-5 w-16 bg-slate-100 rounded-badge animate-pulse" />
+              <div className="hidden sm:block h-5 w-10 bg-slate-100 rounded-full animate-pulse" />
+              <div className="hidden sm:block h-5 w-16 bg-slate-100 rounded-full animate-pulse" />
             </div>
             <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-              <div className="h-9 sm:h-10 w-24 sm:w-36 bg-slate-100 rounded-control animate-pulse" />
+              <div className="h-9 sm:h-10 w-24 sm:w-36 bg-slate-100 rounded-full animate-pulse" />
               <div className="lg:hidden w-9 h-9 bg-slate-100 rounded-control animate-pulse" />
             </div>
           </div>
@@ -376,7 +376,7 @@ export default function Skeleton({
               <div className="h-4 w-1/2 bg-slate-100 rounded-control animate-pulse" />
             </div>
           </div>
-          <div className="w-full h-10 sm:h-11 rounded-control bg-slate-200 animate-pulse" />
+          <div className="w-full h-10 sm:h-11 rounded-full bg-slate-200 animate-pulse" />
         </Card>
 
         {/* 2. 3-Column Statistics Bar Skeleton */}
@@ -404,7 +404,7 @@ export default function Skeleton({
               ))}
             </div>
             <div className="flex-1 sm:flex-none sm:w-64 h-9 rounded-control bg-slate-100 animate-pulse" />
-            <div className="sm:hidden w-9 h-9 rounded-control bg-slate-100 animate-pulse shrink-0" />
+            <div className="sm:hidden w-20 h-9 rounded-full bg-slate-100 animate-pulse shrink-0" />
           </div>
           <div className="hidden sm:flex items-center gap-1.5 overflow-x-auto py-0.5">
             {Array.from({ length: 6 }).map((_, idx) => (
@@ -423,8 +423,8 @@ export default function Skeleton({
               <div className="aspect-video w-full bg-slate-100 animate-pulse" />
               <div className="p-4 flex flex-col gap-2.5">
                 <div className="flex items-center gap-2">
-                  <div className="h-5 w-12 bg-slate-100 rounded-badge animate-pulse" />
-                  <div className="h-5 w-16 bg-slate-100 rounded-badge animate-pulse" />
+                  <div className="h-5 w-12 bg-slate-100 rounded-full animate-pulse" />
+                  <div className="h-5 w-16 bg-slate-100 rounded-full animate-pulse" />
                 </div>
                 <div className="h-5 w-full bg-slate-100 rounded-control animate-pulse" />
                 <div className="w-full h-1.5 bg-slate-100 rounded-full animate-pulse mt-1" />
@@ -449,15 +449,15 @@ export default function Skeleton({
             <div className="flex items-center gap-2 sm:gap-2.5 min-w-0 flex-1">
               <div className="w-9 h-9 rounded-control bg-white border border-slate-200 animate-pulse shrink-0" />
               <div className="h-5 flex-1 max-w-48 sm:max-w-64 bg-slate-200/70 rounded-control animate-pulse" />
-              <div className="h-5 w-10 bg-slate-200/70 rounded-badge animate-pulse shrink-0" />
+              <div className="h-5 w-10 bg-slate-200/70 rounded-full animate-pulse shrink-0" />
             </div>
             <div className="lg:hidden w-9 h-9 rounded-control bg-white border border-slate-200 animate-pulse shrink-0" />
           </div>
-          <div className="grid grid-cols-4 sm:flex sm:items-center gap-1 bg-white border border-slate-200 p-1 rounded-control shrink-0">
+          <div className="grid grid-cols-4 sm:flex sm:items-center gap-0.5 bg-slate-100 border border-slate-200 p-1 rounded-full shrink-0">
             {Array.from({ length: 4 }).map((_, idx) => (
               <div
                 key={idx}
-                className="min-h-9 sm:min-h-8 sm:w-24 rounded-control bg-slate-100 animate-pulse"
+                className="h-8 sm:h-9 sm:w-24 rounded-full bg-white/80 animate-pulse"
               />
             ))}
           </div>
@@ -525,72 +525,128 @@ export default function Skeleton({
   if (variant === 'courses') {
     return (
       <div
-        className="flex flex-col gap-4 sm:gap-5"
+        className="flex flex-col gap-5"
         aria-busy="true"
         aria-label={t('skeleton.courses')}
       >
-        {/* 1. Recent Course Hero Card Skeleton */}
-        <Card className="p-4 sm:p-5 flex flex-col gap-3.5">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <div className="h-4 w-36 bg-slate-100 rounded-control animate-pulse" />
-              <div className="hidden sm:block h-5 w-10 bg-slate-100 rounded-badge animate-pulse" />
-              <div className="hidden sm:block h-5 w-16 bg-slate-100 rounded-badge animate-pulse" />
-            </div>
-            <div className="h-9 sm:h-10 w-28 bg-slate-100 rounded-control animate-pulse shrink-0" />
+        {/* 1. Header Bar Skeleton */}
+        <div className="flex items-start sm:items-center justify-between gap-3 flex-wrap">
+          <div className="flex flex-col gap-1.5">
+            <div className="h-6 w-40 bg-slate-200/70 rounded-control animate-pulse" />
+            <div className="h-4 w-72 max-w-full bg-slate-100 rounded-control animate-pulse" />
           </div>
-          <div className="flex items-center gap-3.5 sm:gap-4">
-            <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-surface bg-slate-100 animate-pulse shrink-0" />
-            <div className="flex-1 min-w-0 flex flex-col gap-2">
-              <div className="h-5 w-48 bg-slate-100 rounded-control animate-pulse" />
-              <div className="h-4 w-36 bg-slate-100 rounded-control animate-pulse" />
-              <div className="w-full h-1.5 bg-slate-100 rounded-full animate-pulse" />
-              <div className="h-3.5 w-28 bg-slate-100 rounded-control animate-pulse" />
-            </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <div className="h-8 w-24 bg-slate-100 rounded-full animate-pulse" />
+            <div className="h-8 w-24 bg-slate-200 rounded-full animate-pulse" />
           </div>
-          <div className="w-full h-10 sm:h-11 rounded-control bg-slate-200 animate-pulse" />
-        </Card>
-
-        {/* 2. Summary Statistics Row Skeleton */}
-        <div className="grid grid-cols-3 gap-3 sm:gap-4">
-          {Array.from({ length: 3 }).map((_, idx) => (
-            <Card key={idx} className="p-3.5 sm:p-4 flex flex-col gap-1">
-              <div className="h-3.5 w-16 bg-slate-100 rounded-control animate-pulse" />
-              <div className="h-7 w-12 bg-slate-100 rounded-control animate-pulse" />
-            </Card>
-          ))}
         </div>
 
-        {/* 3. Course Library List Skeleton */}
-        <div className="flex flex-col gap-3.5">
+        {/* 2. Illustrated Hero Banner Skeleton */}
+        <div className="rounded-surface bg-slate-50 p-5 sm:p-6 md:min-h-[296px] xl:min-h-[320px] flex flex-col justify-between gap-4">
           <div className="flex items-center justify-between gap-2">
-            <div className="h-5 w-36 bg-slate-100 rounded-control animate-pulse" />
-            <div className="h-4 w-20 bg-slate-100 rounded-control animate-pulse" />
+            <div className="h-7 w-28 bg-slate-200/70 rounded-full animate-pulse" />
+            <div className="h-7 w-28 bg-white rounded-full animate-pulse" />
           </div>
-
-          <div className="inline-flex items-center gap-1 bg-slate-100 border border-slate-200 p-1 rounded-control self-start">
-            <div className="h-8 w-20 rounded-control bg-slate-200 animate-pulse" />
-            <div className="h-8 w-24 rounded-control bg-slate-100 animate-pulse" />
-            <div className="h-8 w-24 rounded-control bg-slate-100 animate-pulse" />
+          <div className="flex flex-col gap-1.5 max-w-lg">
+            <div className="h-8 w-56 bg-slate-200/70 rounded-control animate-pulse" />
+            <div className="h-7 w-44 bg-slate-200/70 rounded-control animate-pulse" />
+            <div className="h-4 w-60 max-w-full bg-slate-100 rounded-control animate-pulse" />
           </div>
-
-          <div className="flex flex-col gap-3">
-            {Array.from({ length: 3 }).map((_, idx) => (
-              <Card
-                key={idx}
-                className="p-4 sm:p-5 flex items-center justify-between gap-4"
-              >
-                <div className="flex items-center gap-3.5 sm:gap-4 min-w-0 flex-1">
-                  <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-surface bg-slate-100 animate-pulse shrink-0" />
-                  <div className="flex flex-col gap-1.5 min-w-0 flex-1">
-                    <div className="h-5 w-44 bg-slate-100 rounded-control animate-pulse" />
-                    <div className="h-4 w-28 bg-slate-100 rounded-control animate-pulse" />
-                    <div className="h-4 w-24 bg-slate-100 rounded-control animate-pulse" />
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pt-1">
+            <div className="h-10 w-44 bg-slate-200 rounded-full animate-pulse" />
+            <div className="grid grid-cols-3 gap-4 sm:gap-7 self-start lg:self-auto">
+              {Array.from({ length: 3 }).map((_, idx) => (
+                <div key={idx} className="flex items-center gap-2.5">
+                  <div className="w-9 h-9 rounded-full bg-slate-100 animate-pulse shrink-0" />
+                  <div className="flex flex-col gap-1">
+                    <div className="h-5 w-10 bg-slate-200/70 rounded-control animate-pulse" />
+                    <div className="h-3 w-16 bg-slate-100 rounded-control animate-pulse" />
                   </div>
                 </div>
-                <div className="w-4 h-4 bg-slate-100 rounded-control animate-pulse shrink-0" />
-              </Card>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* 3. Horizontal Milestone Journey Skeleton */}
+        <div className="flex flex-col gap-3.5">
+          <div className="flex flex-col gap-1">
+            <div className="h-5 w-44 bg-slate-200/70 rounded-control animate-pulse" />
+            <div className="h-3.5 w-64 max-w-full bg-slate-100 rounded-control animate-pulse" />
+          </div>
+          <div className="hidden sm:grid grid-cols-6 gap-2 pt-1">
+            {Array.from({ length: 6 }).map((_, idx) => (
+              <div key={idx} className="flex flex-col items-center gap-2">
+                <div className="w-10 h-10 rounded-full bg-slate-200/70 animate-pulse" />
+                <div className="h-4 w-12 bg-slate-100 rounded-control animate-pulse" />
+                <div className="h-3 w-14 bg-slate-100 rounded-control animate-pulse" />
+              </div>
             ))}
+          </div>
+          <div className="grid grid-cols-3 gap-2 sm:hidden">
+            {Array.from({ length: 6 }).map((_, idx) => (
+              <div
+                key={idx}
+                className="h-14 rounded-surface border border-slate-200 bg-white animate-pulse"
+              />
+            ))}
+          </div>
+        </div>
+
+        {/* 4. Focused Level 3-Column Curriculum Card Skeleton */}
+        <Card className="p-4 sm:p-5 flex flex-col gap-4">
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-control bg-slate-200 animate-pulse shrink-0" />
+              <div className="flex flex-col gap-1">
+                <div className="h-5 w-36 bg-slate-200/70 rounded-control animate-pulse" />
+                <div className="h-3.5 w-64 max-w-full bg-slate-100 rounded-control animate-pulse" />
+              </div>
+            </div>
+            <div className="h-8 w-20 bg-slate-100 rounded-full animate-pulse shrink-0" />
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-3.5">
+            {Array.from({ length: 3 }).map((_, idx) => (
+              <div
+                key={idx}
+                className="rounded-surface border border-slate-200 bg-slate-50 overflow-hidden flex flex-col"
+              >
+                <div className="px-4 py-3.5 bg-slate-50 flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-control bg-white animate-pulse shrink-0" />
+                  <div className="flex flex-col gap-1 flex-1">
+                    <div className="h-4 w-24 bg-slate-200/70 rounded-control animate-pulse" />
+                    <div className="h-3 w-36 bg-slate-100 rounded-control animate-pulse" />
+                  </div>
+                </div>
+                <div className="px-1 pb-1 flex flex-col gap-2 flex-1">
+                  <div className="bg-white border border-slate-200 rounded-control p-3 flex flex-col gap-2.5 flex-1 justify-between">
+                    <div className="flex flex-col gap-1.5">
+                      <div className="h-4 w-44 bg-slate-200/70 rounded-control animate-pulse" />
+                      <div className="h-3 w-32 bg-slate-100 rounded-control animate-pulse" />
+                    </div>
+                    <div className="pt-2.5 border-t border-slate-100 flex justify-end">
+                      <div className="h-4 w-16 bg-slate-100 rounded-control animate-pulse" />
+                    </div>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </Card>
+
+        {/* 5. Bottom Encouragement Banner Skeleton */}
+        <div className="rounded-surface bg-slate-50 px-4 py-3 sm:px-6 sm:py-3.5 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3 flex-1">
+            <div className="w-10 h-10 rounded-full bg-white animate-pulse shrink-0" />
+            <div className="flex flex-col gap-1.5 flex-1">
+              <div className="h-4 w-56 max-w-full bg-slate-200/70 rounded-control animate-pulse" />
+              <div className="h-3.5 w-72 max-w-full bg-slate-100 rounded-control animate-pulse" />
+            </div>
+          </div>
+          <div className="flex items-center gap-3 shrink-0">
+            <div className="h-8 w-28 bg-white rounded-full animate-pulse" />
+            <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-control bg-slate-100 animate-pulse" />
           </div>
         </div>
       </div>
@@ -600,43 +656,52 @@ export default function Skeleton({
   if (variant === 'practice') {
     return (
       <div
-        className="flex-1 w-full flex flex-col justify-between gap-3"
+        className="max-w-3xl mx-auto w-full flex-1 flex flex-col justify-between gap-3.5 sm:gap-4"
         aria-busy="true"
         aria-label={t('skeleton.practice')}
       >
-        <Card className="flex-1 min-h-[524px] sm:min-h-[622px] p-4 sm:p-6 flex flex-col justify-between gap-4 sm:gap-5">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <div className="h-[22px] w-14 bg-slate-100 rounded-badge animate-pulse" />
-              <div className="h-[22px] w-10 bg-slate-100 rounded-badge animate-pulse" />
-              <div className="h-[22px] w-20 bg-slate-100 rounded-badge animate-pulse" />
-              <div className="h-[22px] w-20 bg-slate-100 rounded-badge animate-pulse" />
+        <div className="flex-1 sm:flex-none flex flex-col gap-3 w-full">
+          <div className="w-full flex flex-col gap-1.5">
+            <div className="flex items-center justify-between gap-2">
+              <div className="h-3.5 w-28 bg-slate-200/70 rounded-control animate-pulse" />
+              <div className="h-3.5 w-20 bg-slate-200/70 rounded-control animate-pulse" />
             </div>
-            <div className="h-5 w-20 bg-slate-100 rounded-control animate-pulse" />
+            <div className="w-full h-1.5 bg-slate-200 rounded-full animate-pulse" />
           </div>
 
-          <div className="bg-slate-50 border border-slate-200 rounded-surface p-4 sm:p-6 flex flex-col items-center gap-2.5 sm:gap-4">
-            <div className="h-4 w-44 bg-slate-200/70 rounded-control animate-pulse" />
-            <div className="h-9 w-56 bg-slate-200/70 rounded-control animate-pulse" />
-            <div className="h-10 w-48 bg-slate-200/70 rounded-control animate-pulse" />
-          </div>
+          <Card className="flex-1 min-h-[524px] sm:flex-none sm:min-h-0 overflow-hidden p-0 flex flex-col">
+            <div className="px-4 py-2.5 sm:px-5 sm:py-3 bg-slate-50 border-b border-slate-200 flex items-center gap-2">
+              <div className="h-[22px] w-14 bg-white rounded-full animate-pulse" />
+              <div className="h-[22px] w-10 bg-slate-200/70 rounded-full animate-pulse" />
+              <div className="h-[22px] w-16 bg-slate-100 rounded-full animate-pulse" />
+              <div className="h-[22px] w-20 bg-slate-100 rounded-full animate-pulse" />
+            </div>
 
-          <div className="flex flex-col gap-2.5 sm:gap-3">
-            {Array.from({ length: 4 }).map((_, idx) => (
-              <div
-                key={idx}
-                className="w-full min-h-12 px-4 py-3 rounded-control border border-slate-200 bg-white flex items-center gap-3"
-              >
-                <div className="w-7 h-7 rounded-control bg-slate-100 animate-pulse shrink-0" />
-                <div className="h-4 w-2/3 bg-slate-100 rounded-control animate-pulse" />
+            <div className="p-4 sm:p-5 flex flex-col gap-4">
+              <div className="bg-slate-50 border border-slate-200 rounded-surface p-4 sm:p-5 flex flex-col items-center gap-2.5 sm:gap-3.5">
+                <div className="h-4 w-44 bg-slate-200/70 rounded-control animate-pulse" />
+                <div className="h-9 w-56 bg-slate-200/70 rounded-control animate-pulse" />
+                <div className="h-10 w-48 bg-slate-200/70 rounded-control animate-pulse" />
               </div>
-            ))}
-          </div>
-        </Card>
+
+              <div className="flex flex-col gap-2">
+                {Array.from({ length: 4 }).map((_, idx) => (
+                  <div
+                    key={idx}
+                    className="w-full min-h-12 px-4 py-3 rounded-control border border-slate-200 bg-white flex items-center gap-3"
+                  >
+                    <div className="w-7 h-7 rounded-control bg-slate-100 animate-pulse shrink-0" />
+                    <div className="h-4 w-2/3 bg-slate-100 rounded-control animate-pulse" />
+                  </div>
+                ))}
+              </div>
+            </div>
+          </Card>
+        </div>
 
         <div className="grid grid-cols-2 sm:flex sm:items-center sm:justify-between gap-2 sm:gap-3">
-          <div className="h-9 sm:h-10 sm:w-12 bg-white border border-slate-300 rounded-control animate-pulse" />
-          <div className="h-9 sm:h-10 sm:w-12 bg-slate-200 rounded-control animate-pulse" />
+          <div className="h-9 sm:h-10 sm:w-12 bg-white border border-slate-300 rounded-full animate-pulse" />
+          <div className="h-9 sm:h-10 sm:w-12 bg-slate-200 rounded-full animate-pulse" />
         </div>
       </div>
     );
@@ -645,35 +710,47 @@ export default function Skeleton({
   // Default: 'flashcard' variant — matches FlashcardView 100%
   return (
     <div
-      className="flex-1 flex flex-col items-center justify-between w-full gap-3"
+      className="max-w-3xl mx-auto w-full flex-1 flex flex-col justify-between gap-3.5 sm:gap-4"
       aria-busy="true"
       aria-label={t('skeleton.flashcard')}
     >
-      <Card className="w-full flex-1 min-h-[524px] sm:min-h-[622px] overflow-hidden p-4 sm:p-6 flex flex-col justify-between">
-        <div className="flex items-center justify-between gap-2 shrink-0">
-          <div className="flex items-center gap-2">
-            <div className="h-[22px] w-14 bg-slate-100 rounded-badge animate-pulse" />
-            <div className="h-[22px] w-10 bg-slate-100 rounded-badge animate-pulse" />
-            <div className="h-[22px] w-20 bg-slate-100 rounded-badge animate-pulse" />
-            <div className="h-[22px] w-20 bg-slate-100 rounded-badge animate-pulse" />
+      <div className="flex-1 sm:flex-none flex flex-col gap-3 w-full">
+        <div className="w-full flex flex-col gap-1.5">
+          <div className="flex items-center justify-between gap-2">
+            <div className="h-3.5 w-28 bg-slate-200/70 rounded-control animate-pulse" />
+            <div className="h-3.5 w-20 bg-slate-200/70 rounded-control animate-pulse" />
           </div>
-          <div className="h-5 w-14 bg-slate-100 rounded-control animate-pulse" />
+          <div className="w-full h-1.5 bg-slate-200 rounded-full animate-pulse" />
         </div>
 
-        <div className="flex-1 min-h-0 flex flex-col items-center justify-center text-center py-4 sm:py-6 gap-4">
-          <div className="h-10 w-64 bg-slate-100 rounded-control animate-pulse" />
-          <div className="h-10 w-52 bg-slate-100 rounded-control animate-pulse" />
-          <div className="h-10 w-48 bg-slate-100 rounded-control animate-pulse" />
+        <div className="flex-1 sm:flex-none flex flex-col w-full">
+          <Card className="w-full flex-1 min-h-[524px] sm:flex-none sm:min-h-0 sm:h-[440px] overflow-hidden p-0 flex flex-col justify-between">
+            <div className="px-4 py-2.5 sm:px-5 sm:py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-2 shrink-0">
+              <div className="flex items-center gap-2">
+                <div className="h-[22px] w-14 bg-white rounded-full animate-pulse" />
+                <div className="h-[22px] w-10 bg-slate-200/70 rounded-full animate-pulse" />
+                <div className="h-[22px] w-16 bg-slate-100 rounded-full animate-pulse" />
+                <div className="h-[22px] w-20 bg-slate-100 rounded-full animate-pulse" />
+              </div>
+              <div className="w-8 h-8 rounded-full bg-white border border-slate-200 animate-pulse" />
+            </div>
+
+            <div className="flex-1 min-h-0 flex flex-col items-center justify-center text-center p-5 sm:p-8 gap-3.5">
+              <div className="h-12 w-52 bg-slate-100 rounded-control animate-pulse" />
+              <div className="h-4 w-48 bg-slate-100 rounded-control animate-pulse" />
+            </div>
+          </Card>
+          <div className="mx-4 h-2 rounded-b-surface border border-t-0 border-slate-200 bg-slate-50/70" />
         </div>
-      </Card>
+      </div>
 
       <div className="grid grid-cols-4 sm:flex sm:items-center sm:justify-between w-full gap-2 sm:gap-3">
-        <div className="h-9 sm:h-10 sm:w-12 bg-white border border-slate-300 rounded-control animate-pulse" />
+        <div className="h-9 sm:h-10 sm:w-12 bg-white border border-slate-300 rounded-full animate-pulse" />
         <div className="col-span-2 grid grid-cols-2 sm:flex sm:items-center gap-2">
-          <div className="h-9 sm:h-10 sm:w-12 bg-slate-200 rounded-control animate-pulse" />
-          <div className="h-9 sm:h-10 sm:w-12 bg-white border border-slate-300 rounded-control animate-pulse" />
+          <div className="h-9 sm:h-10 sm:w-12 bg-slate-200 rounded-full animate-pulse" />
+          <div className="h-9 sm:h-10 sm:w-12 bg-white border border-slate-300 rounded-full animate-pulse" />
         </div>
-        <div className="h-9 sm:h-10 sm:w-12 bg-white border border-slate-300 rounded-control animate-pulse" />
+        <div className="h-9 sm:h-10 sm:w-12 bg-white border border-slate-300 rounded-full animate-pulse" />
       </div>
     </div>
   );

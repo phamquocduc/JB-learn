@@ -88,7 +88,7 @@ export default function ReviewRating({
             <span>{item.label}</span>
             {intervalText && (
               <span
-                className={`text-[11px] font-medium px-1.5 py-0.5 rounded-badge tabular-nums ${
+                className={`text-[11px] font-medium px-2 py-0.5 rounded-full tabular-nums ${
                   isSelected
                     ? 'bg-black/10 text-current'
                     : 'bg-slate-100 text-slate-600'

@@ -7,14 +7,15 @@ import {
   RectangleStackIcon,
   SpeakerWaveIcon,
   TableCellsIcon,
-  AdjustmentsHorizontalIcon,
-  ChevronDownIcon,
+  ClockIcon,
   PlusIcon,
   EllipsisHorizontalIcon,
   HomeIcon,
 } from '@heroicons/react/24/outline';
 import Button from './ui/Button';
 import Dropdown from './ui/Dropdown';
+import FilterTriggerButton from './ui/FilterTriggerButton';
+import SegmentedTabs from './ui/SegmentedTabs';
 import { useAuth } from '../context/useAuth';
 import {
   getCardTypeLabel,
@@ -231,45 +232,31 @@ export default function FilterBar({
   const showMobileMenuBtn = Boolean(onOpenSidebar);
 
   return (
-    <div className="relative">
-      {/* Unified Compact Filter Container (Flat UI, Group Action on Mobile) */}
-      <div className="bg-white sm:bg-slate-100/80 border border-slate-200 rounded-surface p-2 sm:p-2.5 flex flex-col gap-1.5 sm:gap-2">
-        <h1 className="sr-only sm:hidden">{t(activeModeObj.labelKey)}</h1>
+    <div className="flex flex-col gap-2.5 sm:gap-3">
+      <h1 className="sr-only sm:hidden">{t(activeModeObj.labelKey)}</h1>
 
-        {/* Desktop Row 1: Compact 3-Column Study Mode Tabs */}
-        {setActiveTab && (
-          <div
-            className="hidden sm:grid grid-cols-3 gap-2"
-            role="tablist"
-            aria-label={t('study:filter.modeNavAria')}
-          >
-            {MODE_TABS.map((tab) => {
-              const Icon = tab.icon;
-              const isActive = activeTab === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={isActive}
-                  onClick={() => setActiveTab(tab.id)}
-                  className={`inline-flex items-center justify-center gap-2 h-9 px-3 rounded-control border text-xs sm:text-sm font-semibold cursor-pointer transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-sky-700 ${
-                    isActive
-                      ? 'bg-sky-700 border-sky-700 text-white'
-                      : 'bg-white border-slate-200 text-slate-800 hover:border-slate-300 hover:bg-slate-50'
-                  }`}
-                >
-                  <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
-                  <span className="truncate">{t(tab.labelKey)}</span>
-                </button>
-              );
-            })}
-          </div>
-        )}
+      {/* Desktop Top Row: Centered Pill Mode Switcher */}
+      {setActiveTab && (
+        <div className="hidden sm:flex justify-center">
+          <SegmentedTabs
+            ariaLabel={t('study:filter.modeNavAria')}
+            activeTab={activeTab}
+            onChange={setActiveTab}
+            tabs={MODE_TABS.map((tab) => ({
+              id: tab.id,
+              label: t(tab.labelKey),
+              icon: tab.icon,
+            }))}
+          />
+        </div>
+      )}
 
-        {/* Search Input + Mobile Group Action / Desktop Controls */}
-        <div className="flex items-center gap-1.5 sm:gap-2">
-          <div className="relative flex-1 min-w-0 flex items-center">
+      {/* Unified Compact Search & Filter Bar */}
+      <div className="relative">
+        <div className="bg-white border border-slate-200 rounded-surface p-2 flex flex-col gap-1.5 sm:gap-2">
+        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+          {/* Search Input */}
+          <div className="order-1 relative flex-1 min-w-[180px] flex items-center">
             <MagnifyingGlassIcon
               className="w-4 h-4 text-slate-400 absolute left-3 pointer-events-none"
               aria-hidden="true"
@@ -294,116 +281,133 @@ export default function FilterBar({
             )}
           </div>
 
-          {/* Mobile Group Action: [ Filter (count) | Add | Menu ] */}
-          <div className="sm:hidden inline-flex items-center h-9 rounded-control border border-slate-300 bg-white divide-x divide-slate-200 shrink-0">
-            <button
-              type="button"
-              onClick={handleToggleFilterPanel}
-              aria-expanded={isFilterOpen}
-              aria-haspopup="dialog"
-              aria-label={t('study:filter.filterAria')}
-              className={`h-full inline-flex items-center justify-center gap-1 cursor-pointer transition-colors duration-150 rounded-l-[6px] ${
-                !showMobileAddBtn && !showMobileMenuBtn ? 'rounded-r-[6px]' : ''
-              } ${
-                activeChips.length > 0
-                  ? 'px-2 bg-sky-50 text-sky-700 font-semibold'
-                  : 'w-9 text-slate-700 hover:bg-slate-50'
-              }`}
-            >
-              <AdjustmentsHorizontalIcon className="w-4 h-4" aria-hidden="true" />
-              {activeChips.length > 0 && (
-                <span className="text-xs tabular-nums leading-none">
-                  {activeChips.length}
-                </span>
+          {/* Mobile Secondary Group Action: [ Add | Menu ] */}
+          {(showMobileAddBtn || showMobileMenuBtn) && (
+            <div className="sm:hidden order-2 inline-flex items-center h-8 rounded-full border border-slate-300 bg-white divide-x divide-slate-200 shrink-0">
+              {showMobileAddBtn && (
+                <button
+                  type="button"
+                  onClick={onOpenCreateCard}
+                  aria-label={t('study:filter.addCardAria')}
+                  className={`w-8 h-full inline-flex items-center justify-center text-slate-700 hover:bg-slate-50 cursor-pointer transition-colors duration-150 ${
+                    showMobileMenuBtn ? 'rounded-l-full' : 'rounded-full'
+                  }`}
+                >
+                  <PlusIcon className="w-4 h-4" aria-hidden="true" />
+                </button>
               )}
-            </button>
 
-            {showMobileAddBtn && (
-              <button
-                type="button"
-                onClick={onOpenCreateCard}
-                aria-label={t('study:filter.addCardAria')}
-                className={`w-9 h-full inline-flex items-center justify-center text-slate-700 hover:bg-slate-50 cursor-pointer transition-colors duration-150 ${
-                  !showMobileMenuBtn ? 'rounded-r-[6px]' : ''
-                }`}
-              >
-                <PlusIcon className="w-4 h-4" aria-hidden="true" />
-              </button>
+              {showMobileMenuBtn && (
+                <button
+                  type="button"
+                  onClick={onOpenSidebar}
+                  aria-label={t('common:nav.openMenu')}
+                  className={`w-8 h-full inline-flex items-center justify-center text-slate-600 hover:bg-slate-50 cursor-pointer transition-colors duration-150 ${
+                    showMobileAddBtn ? 'rounded-r-full' : 'rounded-full'
+                  }`}
+                >
+                  <EllipsisHorizontalIcon className="w-5 h-5" aria-hidden="true" />
+                </button>
+              )}
+            </div>
+          )}
+
+          {/* Desktop Inline Filter Chips + Due Pill */}
+          <div className="hidden sm:flex items-center gap-1.5 flex-wrap order-4 lg:order-2">
+            {activeChips.length > 0 ? (
+              <>
+                {activeChips.map((chip) => (
+                  <span
+                    key={chip.key}
+                    className="inline-flex items-center gap-1 h-8 pl-3 pr-1.5 rounded-full bg-sky-50 text-sky-700 border border-sky-200 text-xs font-medium"
+                  >
+                    <span>{chip.label}</span>
+                    <button
+                      type="button"
+                      onClick={chip.onRemove}
+                      aria-label={t('study:filter.removeChipAria', { label: chip.label })}
+                      className="inline-flex items-center justify-center w-5 h-5 rounded-full hover:bg-sky-200/70 text-sky-700 cursor-pointer transition-colors duration-150"
+                    >
+                      <XMarkIcon className="w-4 h-4" aria-hidden="true" />
+                    </button>
+                  </span>
+                ))}
+
+                <button
+                  type="button"
+                  onClick={handleClearAll}
+                  className="text-xs font-medium text-slate-600 hover:text-slate-900 px-1.5 py-1 cursor-pointer transition-colors duration-150"
+                >
+                  {t('study:filter.clearAll')}
+                </button>
+              </>
+            ) : (
+              <span className="inline-flex items-center h-8 px-3 rounded-full bg-sky-50 text-sky-700 border border-sky-200 text-xs font-semibold">
+                {t('study:filter.allCoursesBadge')}
+              </span>
             )}
 
-            {showMobileMenuBtn && (
+            {hasDueChip && (
               <button
                 type="button"
-                onClick={onOpenSidebar}
-                aria-label={t('common:nav.openMenu')}
-                className="w-9 h-full inline-flex items-center justify-center text-slate-600 hover:bg-slate-50 rounded-r-[6px] cursor-pointer transition-colors duration-150"
+                onClick={() => {
+                  setSelectedStatus?.('due');
+                  setDraftStatus('due');
+                }}
+                aria-label={t('study:filter.dueChipAria', { count: dueCount })}
+                className="inline-flex items-center gap-1.5 h-8 px-3 rounded-full bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-semibold tabular-nums cursor-pointer transition-colors duration-150"
               >
-                <EllipsisHorizontalIcon className="w-5 h-5" aria-hidden="true" />
+                <ClockIcon className="w-4 h-4 text-amber-600 shrink-0" aria-hidden="true" />
+                <span>{t('study:filter.dueChipLabel', { count: dueCount })}</span>
               </button>
             )}
           </div>
 
-          {!isGuest && user && onOpenCreateCard && (
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={onOpenCreateCard}
-              className="hidden sm:inline-flex h-9 shrink-0"
-            >
-              <PlusIcon className="w-4 h-4" aria-hidden="true" />
-              <span>{t('study:filter.addCardButton')}</span>
-            </Button>
-          )}
-
-          <button
-            type="button"
-            onClick={handleToggleFilterPanel}
-            aria-expanded={isFilterOpen}
-            aria-haspopup="dialog"
-            aria-label={t('study:filter.filterAria')}
-            className="hidden sm:inline-flex h-9 px-3.5 rounded-control border text-sm font-semibold items-center justify-center gap-1.5 shrink-0 cursor-pointer transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-sky-700 bg-sky-700 hover:bg-sky-800 border-sky-700 text-white"
-          >
-            <AdjustmentsHorizontalIcon className="w-4 h-4" aria-hidden="true" />
-            <span>{t('study:filter.filterButton')}</span>
-            {activeChips.length > 0 && (
-              <span className="inline-flex items-center justify-center min-w-4 h-4 px-1 rounded-badge bg-white/20 text-white text-[11px] font-semibold tabular-nums">
-                {activeChips.length}
-              </span>
+          {/* Primary Actions (+ Add card on desktop, unified Filters pill across viewports) */}
+          <div className="flex items-center gap-1.5 shrink-0 order-3 lg:order-3">
+            {!isGuest && user && onOpenCreateCard && (
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={onOpenCreateCard}
+                className="hidden sm:inline-flex h-8 sm:h-9"
+              >
+                <PlusIcon className="w-4 h-4" aria-hidden="true" />
+                <span>{t('study:filter.addCardButton')}</span>
+              </Button>
             )}
-            <ChevronDownIcon
-              className={`w-4 h-4 transition-transform duration-150 ${
-                isFilterOpen ? 'rotate-180' : ''
-              }`}
-              aria-hidden="true"
+
+            <FilterTriggerButton
+              label={t('study:filter.filterButton')}
+              ariaLabel={t('study:filter.filterAria')}
+              isOpen={isFilterOpen}
+              activeCount={activeChips.length}
+              onClick={handleToggleFilterPanel}
             />
-          </button>
+          </div>
         </div>
 
-        {/* Active Filter Chips Row (collapsed on mobile when no filter is active) */}
-        <div
-          className={`min-h-6 flex-wrap items-center gap-1.5 px-0.5 ${
-            hasVisibleChips ? 'flex' : 'hidden sm:flex'
-          }`}
-        >
-          {activeChips.length > 0 ? (
-            <>
-              {activeChips.map((chip) => (
-                <span
-                  key={chip.key}
-                  className="inline-flex items-center gap-1 h-6 pl-2.5 pr-1 rounded-badge bg-sky-100 text-sky-800 border border-sky-200 text-xs font-medium"
+        {/* Mobile Active Filter Chips Row (only shown when filters/due active) */}
+        {hasVisibleChips && (
+          <div className="flex sm:hidden flex-wrap items-center gap-1.5 px-0.5">
+            {activeChips.map((chip) => (
+              <span
+                key={chip.key}
+                className="inline-flex items-center gap-1 h-6 pl-2.5 pr-1 rounded-full bg-sky-50 text-sky-700 border border-sky-200 text-xs font-medium"
+              >
+                <span>{chip.label}</span>
+                <button
+                  type="button"
+                  onClick={chip.onRemove}
+                  aria-label={t('study:filter.removeChipAria', { label: chip.label })}
+                  className="inline-flex items-center justify-center w-4 h-4 rounded-full hover:bg-sky-200/80 text-sky-700 cursor-pointer transition-colors duration-150"
                 >
-                  <span>{chip.label}</span>
-                  <button
-                    type="button"
-                    onClick={chip.onRemove}
-                    aria-label={t('study:filter.removeChipAria', { label: chip.label })}
-                    className="inline-flex items-center justify-center w-4 h-4 rounded-badge hover:bg-sky-200/80 text-sky-800 cursor-pointer transition-colors duration-150"
-                  >
-                    <XMarkIcon className="w-3 h-3" aria-hidden="true" />
-                  </button>
-                </span>
-              ))}
+                  <XMarkIcon className="w-4 h-4" aria-hidden="true" />
+                </button>
+              </span>
+            ))}
 
+            {activeChips.length > 0 && (
               <button
                 type="button"
                 onClick={handleClearAll}
@@ -411,29 +415,25 @@ export default function FilterBar({
               >
                 {t('study:filter.clearAll')}
               </button>
-            </>
-          ) : (
-            <span className="inline-flex items-center h-6 px-2.5 rounded-badge bg-sky-100 text-sky-800 border border-sky-200 text-xs font-medium">
-              {t('study:filter.allCoursesBadge')}
-            </span>
-          )}
+            )}
 
-          {hasDueChip && (
-            <button
-              type="button"
-              onClick={() => {
-                setSelectedStatus?.('due');
-                setDraftStatus('due');
-              }}
-              aria-label={t('study:filter.dueChipAria', { count: dueCount })}
-              className="inline-flex items-center gap-1 h-6 px-2.5 rounded-badge bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-semibold tabular-nums cursor-pointer transition-colors duration-150"
-            >
-              <span>{t('study:filter.dueChipLabel', { count: dueCount })}</span>
-            </button>
-          )}
+            {hasDueChip && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedStatus?.('due');
+                  setDraftStatus('due');
+                }}
+                aria-label={t('study:filter.dueChipAria', { count: dueCount })}
+                className="inline-flex items-center gap-1 h-6 px-2.5 rounded-full bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-semibold tabular-nums cursor-pointer transition-colors duration-150"
+              >
+                <ClockIcon className="w-4 h-4 text-amber-600 shrink-0" aria-hidden="true" />
+                <span>{t('study:filter.dueChipLabel', { count: dueCount })}</span>
+              </button>
+            )}
+          </div>
+        )}
         </div>
-
-      </div>
 
       {/* Backdrop for Filter Bottom Sheet (Mobile) & Popover (Desktop) */}
       <div
@@ -624,6 +624,7 @@ export default function FilterBar({
             {t('study:filter.apply')}
           </Button>
         </div>
+      </div>
       </div>
 
       {/* Mobile Bottom Navigation Bar */}

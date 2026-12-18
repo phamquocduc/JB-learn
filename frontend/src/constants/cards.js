@@ -516,3 +516,47 @@ export function checkFillAnswer(card, columnKey, userInput) {
     isCorrect: target.variants.includes(normText),
   };
 }
+
+const CARD_STATUS_THEMES = {
+  due: {
+    border: 'border-amber-200 hover:border-amber-300',
+    headerBg: 'bg-amber-50/90',
+    headerBorder: 'border-amber-200/80',
+    stackClass: 'border-amber-200 bg-amber-50/50',
+  },
+  again: {
+    border: 'border-rose-200 hover:border-rose-300',
+    headerBg: 'bg-rose-50/85',
+    headerBorder: 'border-rose-200/80',
+    stackClass: 'border-rose-200 bg-rose-50/40',
+  },
+  learned: {
+    border: 'border-sky-200 hover:border-sky-300',
+    headerBg: 'bg-sky-50/85',
+    headerBorder: 'border-sky-200/80',
+    stackClass: 'border-sky-200 bg-sky-50/40',
+  },
+  remembered: {
+    border: 'border-sky-300 hover:border-sky-400',
+    headerBg: 'bg-sky-100/75',
+    headerBorder: 'border-sky-200',
+    stackClass: 'border-sky-300 bg-sky-100/40',
+  },
+  mastered: {
+    border: 'border-emerald-200 hover:border-emerald-300',
+    headerBg: 'bg-emerald-50/85',
+    headerBorder: 'border-emerald-200/80',
+    stackClass: 'border-emerald-200 bg-emerald-50/40',
+  },
+  unseen: {
+    border: 'border-slate-200 hover:border-slate-300',
+    headerBg: 'bg-slate-50/90',
+    headerBorder: 'border-slate-200',
+    stackClass: 'border-slate-200 bg-slate-50/70',
+  },
+};
+
+export function getCardStatusTheme(displayStatus, isDue = false) {
+  if (isDue) return CARD_STATUS_THEMES.due;
+  return CARD_STATUS_THEMES[displayStatus] || CARD_STATUS_THEMES.unseen;
+}

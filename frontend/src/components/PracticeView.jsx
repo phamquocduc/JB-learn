@@ -17,6 +17,7 @@ import {
   getCardTypeLabel,
   getStudyStatusLabel,
   getEffectiveCardStatus,
+  getCardStatusTheme,
   parseExamples,
 } from '../constants/cards';
 import { isCardDue } from '../services/ankiScheduler';
@@ -128,7 +129,13 @@ export default function PracticeView({
       currentSrs.state !== 'new' &&
       (currentSrs.is_due || isCardDue(currentSrs))
   );
+  const statusTheme = getCardStatusTheme(displayStatus, isCurrentDue);
   const examples = parseExamples(currentCard.examples);
+  const progressPct = Math.min(
+    100,
+    Math.round(((activeIndex + 1) / Math.max(cards.length, 1)) * 100)
+  );
+  const showStudyStatusBadge = !(isCurrentDue && displayStatus === 'unseen');
 
   const handleSelectOption = (idx) => {
     if (isAnswered) return;
@@ -139,122 +146,156 @@ export default function PracticeView({
   };
 
   return (
-    <div className="flex-1 w-full flex flex-col justify-between gap-3">
-      <Card className="flex-1 min-h-[524px] sm:min-h-[622px] p-4 sm:p-6 flex flex-col justify-between gap-4 sm:gap-5">
-        {/* Card Header */}
-        <div className="flex items-center justify-between gap-2 flex-wrap">
-          <div className="flex items-center gap-2 flex-wrap">
-            <Badge variant="lesson">
-              {currentCard.lesson || t('study:flashcard.generalLesson')}
-            </Badge>
-            {currentCard.level && (
-              <Badge variant="level">{currentCard.level}</Badge>
-            )}
-            {currentCard.card_type && getCardTypeLabel(currentCard.card_type) && (
-              <Badge variant="type">
-                {getCardTypeLabel(currentCard.card_type)}
-              </Badge>
-            )}
-            <Badge variant={displayStatus}>
-              {getStudyStatusLabel(displayStatus)}
-            </Badge>
-            {currentSrs && currentSrs.state !== 'new' && (
-              <Badge variant={isCurrentDue ? 'due' : 'srs'}>
-                {isCurrentDue
-                  ? t('study:flashcard.dueBadge')
-                  : t('study:flashcard.cycleBadge', { interval: currentSrs.interval_display })}
-              </Badge>
-            )}
+    <div className="max-w-3xl mx-auto w-full flex-1 flex flex-col justify-between gap-3.5 sm:gap-4">
+      <div className="flex-1 sm:flex-none flex flex-col gap-3 w-full">
+        {/* Session Progress Header */}
+        <div className="w-full flex flex-col gap-1.5">
+          <div className="flex items-center justify-between gap-2 text-xs">
+            <span className="font-medium text-slate-500">
+              {t('study:flashcard.sessionProgress')}
+            </span>
+            <span className="font-semibold text-slate-800 tabular-nums">
+              {t('study:practice.counter', {
+                current: activeIndex + 1,
+                total: cards.length,
+              })}
+            </span>
           </div>
-
-          <span className="text-sm font-medium text-slate-600 tabular-nums">
-            {t('study:practice.counter', { current: activeIndex + 1, total: cards.length })}
-          </span>
-        </div>
-
-        {/* Prompt & Listening Section */}
-        <div className="bg-slate-50 border border-slate-200 rounded-surface p-4 sm:p-6 flex flex-col items-center text-center gap-2.5 sm:gap-4">
-          <span className="text-xs font-medium text-slate-500">
-            {isKanjiCard ? t('study:practice.kanjiPrompt') : t('study:practice.audioPrompt')}
-          </span>
-          {isKanjiCard && !isAnswered ? (
-            <div className="text-3xl sm:text-5xl font-bold text-slate-900 font-jp py-2">
-              {frontText}
-            </div>
-          ) : (
-            <>
-              <div className="text-2xl sm:text-3xl font-bold text-slate-900">
-                <RubyText text={frontText} reading={reading} />
-              </div>
-              {currentCard.conjugation &&
-                (isAnswered || currentCard.card_type !== 'vocabulary') && (
-                  <div className="text-sm text-sky-800 font-medium font-jp">
-                    {currentCard.conjugation}
-                  </div>
-                )}
-              <AudioPlayer text={frontText} />
-            </>
-          )}
-        </div>
-
-        {/* Options */}
-        <div className="flex flex-col gap-2.5 sm:gap-3">
-          {options.map((opt, idx) => {
-            let optState = 'idle';
-            if (isAnswered) {
-              if (opt.isCorrect) {
-                optState = 'correct';
-              } else if (selectedIdx === idx) {
-                optState = 'incorrect';
-              }
-            }
-            return (
-              <AnswerOption
-                key={`${cardKey}-${idx}`}
-                index={idx}
-                label={opt.text}
-                state={optState}
-                disabled={isAnswered}
-                onSelect={() => handleSelectOption(idx, opt)}
-              />
-            );
-          })}
-        </div>
-
-        {/* Explanation & Review Rating after answering */}
-        {isAnswered && (
           <div
-            className={`flex flex-col gap-4 ${
-              currentCard.usage_notes || examples.length > 0 ? 'pt-4 border-t border-slate-200' : ''
-            }`}
+            className="w-full h-1.5 bg-slate-200 rounded-full overflow-hidden"
+            role="progressbar"
+            aria-valuenow={progressPct}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-label={t('study:flashcard.sessionProgress')}
           >
-            {currentCard.usage_notes && (
-              <div className="bg-sky-50 border border-sky-200 rounded-surface p-4 text-sm text-slate-800">
-                <span className="block text-xs font-medium text-sky-800 mb-1">
-                  {t('study:practice.usageNotesHeading')}
-                </span>
-                {currentCard.usage_notes}
-              </div>
-            )}
-
-            {examples.length > 0 && (
-              <div className="flex flex-col gap-2">
-                <span className="text-xs font-medium text-slate-500">
-                  {t('study:practice.examplesHeading')}
-                </span>
-                <GrammarExample example={examples[0]} index={0} />
-              </div>
-            )}
-
-            <ReviewRating
-              currentStatus={currentStatus}
-              srsState={currentSrs}
-              showIntervals
-              onRate={handleRate}
+            <div
+              style={{ width: `${progressPct}%` }}
+              className="h-full bg-primary transition-all duration-200"
             />
           </div>
-        )}
-      </Card>
+        </div>
+
+        <Card
+          className={`flex-1 min-h-[524px] sm:flex-none sm:min-h-0 overflow-hidden p-0 flex flex-col bg-white ${statusTheme.border} transition-colors duration-150`}
+        >
+          {/* Status-Themed Card Header */}
+          <div
+            className={`px-4 py-2.5 sm:px-5 sm:py-3 border-b ${statusTheme.headerBg} ${statusTheme.headerBorder} flex items-center justify-between gap-2 flex-wrap`}
+          >
+            <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+              <Badge variant="lesson">
+                {currentCard.lesson || t('study:flashcard.generalLesson')}
+              </Badge>
+              {currentCard.level && (
+                <Badge variant="level">{currentCard.level}</Badge>
+              )}
+              {currentCard.card_type && getCardTypeLabel(currentCard.card_type) && (
+                <Badge variant={currentCard.card_type}>
+                  {getCardTypeLabel(currentCard.card_type)}
+                </Badge>
+              )}
+              {showStudyStatusBadge && (
+                <Badge variant={displayStatus}>
+                  {getStudyStatusLabel(displayStatus)}
+                </Badge>
+              )}
+              {currentSrs && currentSrs.state !== 'new' && (
+                <Badge variant={isCurrentDue ? 'due' : 'srs'}>
+                  {isCurrentDue
+                    ? t('study:flashcard.dueBadge')
+                    : t('study:flashcard.cycleBadge', { interval: currentSrs.interval_display })}
+                </Badge>
+              )}
+            </div>
+          </div>
+
+          <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between gap-4">
+            {/* Prompt & Listening Section */}
+            <div className="bg-slate-50 border border-slate-200 rounded-surface p-4 sm:p-5 flex flex-col items-center text-center gap-2.5 sm:gap-3.5">
+              <span className="text-xs font-medium text-slate-500">
+                {isKanjiCard ? t('study:practice.kanjiPrompt') : t('study:practice.audioPrompt')}
+              </span>
+              {isKanjiCard && !isAnswered ? (
+                <div className="text-3xl sm:text-5xl font-bold text-slate-900 font-jp py-2">
+                  {frontText}
+                </div>
+              ) : (
+                <>
+                  <div className="text-2xl sm:text-3xl font-bold text-slate-900">
+                    <RubyText text={frontText} reading={reading} />
+                  </div>
+                  {currentCard.conjugation &&
+                    (isAnswered || currentCard.card_type !== 'vocabulary') && (
+                      <div className="text-sm text-sky-800 font-medium font-jp">
+                        {currentCard.conjugation}
+                      </div>
+                    )}
+                  <AudioPlayer text={frontText} />
+                </>
+              )}
+            </div>
+
+            {/* Options */}
+            <div className="flex flex-col gap-2">
+              {options.map((opt, idx) => {
+                let optState = 'idle';
+                if (isAnswered) {
+                  if (opt.isCorrect) {
+                    optState = 'correct';
+                  } else if (selectedIdx === idx) {
+                    optState = 'incorrect';
+                  }
+                }
+                return (
+                  <AnswerOption
+                    key={`${cardKey}-${idx}`}
+                    index={idx}
+                    label={opt.text}
+                    state={optState}
+                    disabled={isAnswered}
+                    onSelect={() => handleSelectOption(idx, opt)}
+                  />
+                );
+              })}
+            </div>
+
+            {/* Explanation & Review Rating after answering */}
+            {isAnswered && (
+              <div
+                className={`flex flex-col gap-3.5 ${
+                  currentCard.usage_notes || examples.length > 0 ? 'pt-3.5 border-t border-slate-200' : ''
+                }`}
+              >
+                {currentCard.usage_notes && (
+                  <div className="bg-sky-50 border border-sky-200 rounded-surface p-3.5 text-sm text-slate-800">
+                    <span className="block text-xs font-medium text-sky-800 mb-1">
+                      {t('study:practice.usageNotesHeading')}
+                    </span>
+                    {currentCard.usage_notes}
+                  </div>
+                )}
+
+                {examples.length > 0 && (
+                  <div className="flex flex-col gap-2">
+                    <span className="text-xs font-medium text-slate-500">
+                      {t('study:practice.examplesHeading')}
+                    </span>
+                    <GrammarExample example={examples[0]} index={0} />
+                  </div>
+                )}
+
+                <ReviewRating
+                  currentStatus={currentStatus}
+                  srsState={currentSrs}
+                  showIntervals
+                  onRate={handleRate}
+                />
+              </div>
+            )}
+          </div>
+        </Card>
+      </div>
 
       {/* Compact Icon-Only Navigation Footer (Câu trước / Câu tiếp theo) */}
       <div className="grid grid-cols-2 sm:flex sm:items-center sm:justify-between gap-2 sm:gap-3">

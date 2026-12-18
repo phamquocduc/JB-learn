@@ -3,14 +3,13 @@ import { useTranslation } from 'react-i18next';
 import {
   ChevronLeftIcon,
   ChevronRightIcon,
-  ChevronDownIcon,
-  AdjustmentsHorizontalIcon,
   MagnifyingGlassIcon,
   XMarkIcon,
   ExclamationTriangleIcon,
 } from '@heroicons/react/24/outline';
 import Button from '../ui/Button';
 import Dropdown from '../ui/Dropdown';
+import FilterTriggerButton from '../ui/FilterTriggerButton';
 import { formatNumber } from '../../utils/formatters';
 
 export function AdminSearchInput({
@@ -122,32 +121,15 @@ export function AdminFilterPopover({
 
   return (
     <div className="relative shrink-0">
-      <button
-        type="button"
+      <FilterTriggerButton
+        label={t('admin:shared.filters')}
+        ariaLabel={resolvedTitle}
+        isOpen={isOpen}
+        activeCount={activeCount}
+        countLabel={formatNumber(activeCount)}
         onClick={handleToggle}
-        aria-expanded={isOpen}
-        aria-haspopup="dialog"
-        aria-label={resolvedTitle}
-        className={`relative h-9 sm:h-10 w-9 sm:w-auto sm:px-3.5 rounded-control border text-xs sm:text-sm font-medium inline-flex items-center justify-center gap-1.5 transition-colors duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-sky-700 ${
-          activeCount > 0 || isOpen
-            ? 'bg-sky-50 border-sky-300 text-sky-800'
-            : 'bg-white border-slate-300 text-slate-700 hover:bg-slate-50 hover:border-slate-400'
-        }`}
-      >
-        <AdjustmentsHorizontalIcon className="w-4 h-4 shrink-0" aria-hidden="true" />
-        <span className="hidden sm:inline">{t('admin:shared.filters')}</span>
-        {activeCount > 0 && (
-          <span className="absolute -top-1 -right-1 sm:static inline-flex items-center justify-center min-w-4 h-4 px-1 rounded-badge bg-sky-700 text-white text-[11px] font-medium leading-none tabular-nums">
-            {formatNumber(activeCount)}
-          </span>
-        )}
-        <ChevronDownIcon
-          className={`hidden sm:inline w-4 h-4 transition-transform duration-150 ${
-            isOpen ? 'rotate-180' : ''
-          }`}
-          aria-hidden="true"
-        />
-      </button>
+        className="sm:h-10"
+      />
 
       {isOpen && (
         <>
