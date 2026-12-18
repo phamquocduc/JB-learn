@@ -140,9 +140,15 @@
     },
     "presets": {
       "lookup": "Tra cứu",
+      "shortLookup": "Tra cứu",
       "kanjiToReading": "Chữ Hán → Điền Hiragana",
+      "shortKanjiToReading": "Điền Hiragana",
       "fillWord": "Nghĩa → Điền Chữ Hán",
-      "vocabToMeaning": "Từ vựng → Điền Nghĩa"
+      "shortFillWord": "Điền Chữ Hán",
+      "vocabToMeaning": "Từ vựng → Điền Nghĩa",
+      "shortVocabToMeaning": "Điền Nghĩa",
+      "custom": "Tuỳ chỉnh",
+      "modeSelectAria": "Chọn chế độ bảng"
     },
     "columnMode": {
       "show": "Xem",

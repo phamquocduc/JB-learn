@@ -140,9 +140,15 @@
     },
     "presets": {
       "lookup": "Lookup",
+      "shortLookup": "Lookup",
       "kanjiToReading": "Kanji → Fill Hiragana",
+      "shortKanjiToReading": "Fill Hiragana",
       "fillWord": "Meaning → Fill Kanji",
-      "vocabToMeaning": "Vocab → Fill Meaning"
+      "shortFillWord": "Fill Kanji",
+      "vocabToMeaning": "Vocab → Fill Meaning",
+      "shortVocabToMeaning": "Fill Meaning",
+      "custom": "Custom",
+      "modeSelectAria": "Select table mode"
     },
     "columnMode": {
       "show": "View",

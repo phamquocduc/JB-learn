@@ -201,7 +201,6 @@ export default function HomePage({ defaultScope = 'all' }) {
   const [error, setError] = useState(null);
   const [tablePage, setTablePage] = useState(1);
   const [tableHasNext, setTableHasNext] = useState(false);
-  const [tableTotal, setTableTotal] = useState(null);
   const [loadingMoreTable, setLoadingMoreTable] = useState(false);
 
   // Modals
@@ -323,10 +322,8 @@ export default function HomePage({ defaultScope = 'all' }) {
       if (isTable) {
         setTablePage(1);
         setTableHasNext(Boolean(data.has_next));
-        setTableTotal(data.total ?? null);
       } else {
         setTableHasNext(false);
-        setTableTotal(data.total ?? (data.results?.length || 0));
       }
       if (Array.isArray(data.lessons)) {
         setLessons(data.lessons);
@@ -360,7 +357,6 @@ export default function HomePage({ defaultScope = 'all' }) {
         setCards((prev) => [...prev, ...nextResults]);
         setTablePage(nextPage);
         setTableHasNext(Boolean(data.has_next));
-        if (data.total !== undefined) setTableTotal(data.total);
         if (data.srs_states && typeof data.srs_states === 'object') {
           const merged = mergeServerSrsMap(user, data.srs_states);
           setSrsByScope((prev) => ({
@@ -405,10 +401,8 @@ export default function HomePage({ defaultScope = 'all' }) {
           if (isTable) {
             setTablePage(1);
             setTableHasNext(Boolean(data.has_next));
-            setTableTotal(data.total ?? null);
           } else {
             setTableHasNext(false);
-            setTableTotal(data.total ?? loadedCards.length);
           }
           if (Array.isArray(data.lessons)) {
             setLessons(data.lessons);
@@ -617,28 +611,11 @@ export default function HomePage({ defaultScope = 'all' }) {
     return Math.min(currentIndex, filteredCards.length - 1);
   }, [filteredCards, currentCardId, currentIndex]);
 
-  // Compute progress counts & Anki due queue count across current card set
-  const progressStats = useMemo(() => {
-    let learnedCount = 0;
-    let rememberedCount = 0;
-    let masteredCount = 0;
-    const cardIds = [];
-    for (const card of cards) {
-      cardIds.push(card.id);
-      const st =
-        statusMap[String(card.id)] || srsMap[String(card.id)]?.status;
-      if (st === 'learned') learnedCount += 1;
-      else if (st === 'remembered') rememberedCount += 1;
-      else if (st === 'mastered') masteredCount += 1;
-    }
-    const queueSummary = computeAnkiQueueSummary(cardIds, srsMap);
-    return {
-      learnedCount,
-      rememberedCount,
-      masteredCount,
-      dueCount: queueSummary.due_count,
-    };
-  }, [cards, statusMap, srsMap]);
+  // Compute Anki due queue count across current card set
+  const dueCount = useMemo(() => {
+    const cardIds = cards.map((card) => card.id);
+    return computeAnkiQueueSummary(cardIds, srsMap).due_count;
+  }, [cards, srsMap]);
 
   // Silently persist last study position per course for both Guests and Authenticated Users
   const recordStudySession = useCallback(
@@ -968,13 +945,7 @@ export default function HomePage({ defaultScope = 'all' }) {
           courses={courses}
           lessons={lessons}
           hideScopeToggle={defaultScope === 'mine' || !personalCardsEnabled}
-          currentCardNumber={filteredCards.length > 0 ? safeIndex + 1 : 0}
-          totalCount={activeTab === 'table' && tableTotal !== null ? tableTotal : cards.length}
-          learnedCount={progressStats.learnedCount}
-          rememberedCount={progressStats.rememberedCount}
-          masteredCount={progressStats.masteredCount}
-          dueCount={progressStats.dueCount}
-          loadingProgress={Boolean((loadingCards || authLoading) && cards.length === 0)}
+          dueCount={dueCount}
         />
 
         {/* Main Study Workspace (~75% viewport height) */}

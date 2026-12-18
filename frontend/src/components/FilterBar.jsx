@@ -15,7 +15,6 @@ import {
 } from '@heroicons/react/24/outline';
 import Button from './ui/Button';
 import Dropdown from './ui/Dropdown';
-import ProgressBar from './ui/ProgressBar';
 import { useAuth } from '../context/useAuth';
 import {
   getCardTypeLabel,
@@ -68,13 +67,7 @@ export default function FilterBar({
   courses = [],
   lessons = [],
   hideScopeToggle = false,
-  currentCardNumber = 0,
-  totalCount = 0,
-  learnedCount = 0,
-  rememberedCount = 0,
-  masteredCount = 0,
   dueCount = 0,
-  loadingProgress = false,
 }) {
   const { user, isGuest } = useAuth();
   const navigate = useNavigate();
@@ -232,41 +225,16 @@ export default function FilterBar({
 
   const activeModeObj =
     MODE_TABS.find((mode) => mode.id === activeTab) || MODE_TABS[0];
+  const hasDueChip = dueCount > 0 && selectedStatus !== 'due';
+  const hasVisibleChips = activeChips.length > 0 || hasDueChip;
+  const showMobileAddBtn = Boolean(!isGuest && user && onOpenCreateCard);
+  const showMobileMenuBtn = Boolean(onOpenSidebar);
 
   return (
     <div className="relative">
-      {/* Unified Filter & Progress Container (Flat UI, matches classic layout) */}
-      <div className="bg-white sm:bg-slate-100/80 border border-slate-200 rounded-surface p-3 sm:p-2.5 flex flex-col gap-2.5 sm:gap-2">
-        {/* Mobile Header Row (Mode Title + Action triggers) */}
-        <div className="flex sm:hidden items-center justify-between gap-2">
-          <h1 className="text-base font-semibold text-slate-900 tracking-tight">
-            {t(activeModeObj.labelKey)}
-          </h1>
-
-          <div className="flex items-center gap-1.5">
-            {!isGuest && user && onOpenCreateCard && (
-              <button
-                type="button"
-                onClick={onOpenCreateCard}
-                aria-label={t('study:filter.addCardAria')}
-                className="w-9 h-9 rounded-control border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 inline-flex items-center justify-center cursor-pointer transition-colors duration-150"
-              >
-                <PlusIcon className="w-5 h-5" aria-hidden="true" />
-              </button>
-            )}
-
-            {onOpenSidebar && (
-              <button
-                type="button"
-                onClick={onOpenSidebar}
-                aria-label={t('common:nav.openMenu')}
-                className="w-9 h-9 rounded-control border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 inline-flex items-center justify-center cursor-pointer transition-colors duration-150"
-              >
-                <EllipsisHorizontalIcon className="w-5 h-5" aria-hidden="true" />
-              </button>
-            )}
-          </div>
-        </div>
+      {/* Unified Compact Filter Container (Flat UI, Group Action on Mobile) */}
+      <div className="bg-white sm:bg-slate-100/80 border border-slate-200 rounded-surface p-2 sm:p-2.5 flex flex-col gap-1.5 sm:gap-2">
+        <h1 className="sr-only sm:hidden">{t(activeModeObj.labelKey)}</h1>
 
         {/* Desktop Row 1: Compact 3-Column Study Mode Tabs */}
         {setActiveTab && (
@@ -299,9 +267,9 @@ export default function FilterBar({
           </div>
         )}
 
-        {/* Row 2: Search Input + Filter Trigger (+ Desktop Add Card) */}
-        <div className="flex items-center gap-2">
-          <div className="relative flex-1 flex items-center">
+        {/* Search Input + Mobile Group Action / Desktop Controls */}
+        <div className="flex items-center gap-1.5 sm:gap-2">
+          <div className="relative flex-1 min-w-0 flex items-center">
             <MagnifyingGlassIcon
               className="w-4 h-4 text-slate-400 absolute left-3 pointer-events-none"
               aria-hidden="true"
@@ -326,6 +294,55 @@ export default function FilterBar({
             )}
           </div>
 
+          {/* Mobile Group Action: [ Filter (count) | Add | Menu ] */}
+          <div className="sm:hidden inline-flex items-center h-9 rounded-control border border-slate-300 bg-white divide-x divide-slate-200 shrink-0">
+            <button
+              type="button"
+              onClick={handleToggleFilterPanel}
+              aria-expanded={isFilterOpen}
+              aria-haspopup="dialog"
+              aria-label={t('study:filter.filterAria')}
+              className={`h-full inline-flex items-center justify-center gap-1 cursor-pointer transition-colors duration-150 rounded-l-[6px] ${
+                !showMobileAddBtn && !showMobileMenuBtn ? 'rounded-r-[6px]' : ''
+              } ${
+                activeChips.length > 0
+                  ? 'px-2 bg-sky-50 text-sky-700 font-semibold'
+                  : 'w-9 text-slate-700 hover:bg-slate-50'
+              }`}
+            >
+              <AdjustmentsHorizontalIcon className="w-4 h-4" aria-hidden="true" />
+              {activeChips.length > 0 && (
+                <span className="text-xs tabular-nums leading-none">
+                  {activeChips.length}
+                </span>
+              )}
+            </button>
+
+            {showMobileAddBtn && (
+              <button
+                type="button"
+                onClick={onOpenCreateCard}
+                aria-label={t('study:filter.addCardAria')}
+                className={`w-9 h-full inline-flex items-center justify-center text-slate-700 hover:bg-slate-50 cursor-pointer transition-colors duration-150 ${
+                  !showMobileMenuBtn ? 'rounded-r-[6px]' : ''
+                }`}
+              >
+                <PlusIcon className="w-4 h-4" aria-hidden="true" />
+              </button>
+            )}
+
+            {showMobileMenuBtn && (
+              <button
+                type="button"
+                onClick={onOpenSidebar}
+                aria-label={t('common:nav.openMenu')}
+                className="w-9 h-full inline-flex items-center justify-center text-slate-600 hover:bg-slate-50 rounded-r-[6px] cursor-pointer transition-colors duration-150"
+              >
+                <EllipsisHorizontalIcon className="w-5 h-5" aria-hidden="true" />
+              </button>
+            )}
+          </div>
+
           {!isGuest && user && onOpenCreateCard && (
             <Button
               variant="secondary"
@@ -344,17 +361,17 @@ export default function FilterBar({
             aria-expanded={isFilterOpen}
             aria-haspopup="dialog"
             aria-label={t('study:filter.filterAria')}
-            className="relative w-9 h-9 sm:w-auto sm:h-9 sm:px-3.5 rounded-control border text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-1.5 shrink-0 cursor-pointer transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-sky-700 bg-sky-50 hover:bg-sky-100 border-sky-200 text-sky-700 sm:bg-sky-700 sm:hover:bg-sky-800 sm:border-sky-700 sm:text-white"
+            className="hidden sm:inline-flex h-9 px-3.5 rounded-control border text-sm font-semibold items-center justify-center gap-1.5 shrink-0 cursor-pointer transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-sky-700 bg-sky-700 hover:bg-sky-800 border-sky-700 text-white"
           >
             <AdjustmentsHorizontalIcon className="w-4 h-4" aria-hidden="true" />
-            <span className="hidden sm:inline">{t('study:filter.filterButton')}</span>
+            <span>{t('study:filter.filterButton')}</span>
             {activeChips.length > 0 && (
-              <span className="absolute -top-1 -right-1 sm:static inline-flex items-center justify-center min-w-4 h-4 px-1 rounded-badge bg-sky-700 sm:bg-white/20 text-white text-[11px] font-semibold tabular-nums">
+              <span className="inline-flex items-center justify-center min-w-4 h-4 px-1 rounded-badge bg-white/20 text-white text-[11px] font-semibold tabular-nums">
                 {activeChips.length}
               </span>
             )}
             <ChevronDownIcon
-              className={`hidden sm:inline w-4 h-4 transition-transform duration-150 ${
+              className={`w-4 h-4 transition-transform duration-150 ${
                 isFilterOpen ? 'rotate-180' : ''
               }`}
               aria-hidden="true"
@@ -362,8 +379,12 @@ export default function FilterBar({
           </button>
         </div>
 
-        {/* Row 3: Reserved Badge / Filter Chip Space */}
-        <div className="min-h-6 flex flex-wrap items-center gap-1.5 px-0.5">
+        {/* Active Filter Chips Row (collapsed on mobile when no filter is active) */}
+        <div
+          className={`min-h-6 flex-wrap items-center gap-1.5 px-0.5 ${
+            hasVisibleChips ? 'flex' : 'hidden sm:flex'
+          }`}
+        >
           {activeChips.length > 0 ? (
             <>
               {activeChips.map((chip) => (
@@ -397,7 +418,7 @@ export default function FilterBar({
             </span>
           )}
 
-          {dueCount > 0 && selectedStatus !== 'due' && (
+          {hasDueChip && (
             <button
               type="button"
               onClick={() => {
@@ -412,29 +433,6 @@ export default function FilterBar({
           )}
         </div>
 
-        {/* Row 4: Integrated Progress Bar (or 100% matching Skeleton while loading) */}
-        {totalCount > 0 ? (
-          <div className="sm:bg-white sm:border sm:border-slate-200 sm:rounded-control sm:px-3 sm:py-2">
-            <ProgressBar
-              current={currentCardNumber}
-              total={totalCount}
-              learnedCount={learnedCount}
-              rememberedCount={rememberedCount}
-              masteredCount={masteredCount}
-            />
-          </div>
-        ) : loadingProgress ? (
-          <div
-            className="sm:bg-white sm:border sm:border-slate-200 sm:rounded-control sm:px-3 sm:py-2 flex flex-col gap-2"
-            aria-hidden="true"
-          >
-            <div className="hidden sm:flex items-center justify-between">
-              <div className="h-4 w-36 bg-slate-100 rounded-control animate-pulse" />
-              <div className="h-4 w-56 bg-slate-100 rounded-control animate-pulse" />
-            </div>
-            <div className="w-full h-2 bg-slate-100 rounded-full animate-pulse" />
-          </div>
-        ) : null}
       </div>
 
       {/* Backdrop for Filter Bottom Sheet (Mobile) & Popover (Desktop) */}
