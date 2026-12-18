@@ -8,6 +8,7 @@ import {
   EyeIcon,
   EyeSlashIcon,
   XMarkIcon,
+  ChevronDownIcon,
 } from '@heroicons/react/24/outline';
 import CommonTable from './ui/CommonTable';
 import Card from './ui/Card';
@@ -169,11 +170,13 @@ export default function TableView({
   const [checkedCells, setCheckedCells] = useState({});
   const [revealedCells, setRevealedCells] = useState({});
 
+  const [isModeMenuOpen, setIsModeMenuOpen] = useState(false);
   const [isConfigOpen, setIsConfigOpen] = useState(false);
   const [isExportOpen, setIsExportOpen] = useState(false);
   const [exportWorksheet, setExportWorksheet] = useState(true);
   const [exporting, setExporting] = useState(false);
 
+  const modeWrapRef = useRef(null);
   const configWrapRef = useRef(null);
   const exportWrapRef = useRef(null);
   const inputRefs = useRef(new Map());
@@ -187,8 +190,15 @@ export default function TableView({
   }, [config]);
 
   useEffect(() => {
-    if (!isConfigOpen && !isExportOpen) return undefined;
+    if (!isModeMenuOpen && !isConfigOpen && !isExportOpen) return undefined;
     const handlePointerDown = (e) => {
+      if (
+        isModeMenuOpen &&
+        modeWrapRef.current &&
+        !modeWrapRef.current.contains(e.target)
+      ) {
+        setIsModeMenuOpen(false);
+      }
       if (
         isConfigOpen &&
         configWrapRef.current &&
@@ -206,6 +216,7 @@ export default function TableView({
     };
     const handleKeyDown = (e) => {
       if (e.key === 'Escape') {
+        setIsModeMenuOpen(false);
         setIsConfigOpen(false);
         setIsExportOpen(false);
       }
@@ -216,7 +227,7 @@ export default function TableView({
       document.removeEventListener('mousedown', handlePointerDown);
       window.removeEventListener('keydown', handleKeyDown);
     };
-  }, [isConfigOpen, isExportOpen]);
+  }, [isModeMenuOpen, isConfigOpen, isExportOpen]);
 
   const fillColumnKeys = useMemo(
     () => FILLABLE_COLUMN_KEYS.filter((key) => config.columns[key] === 'fill'),
@@ -419,7 +430,7 @@ export default function TableView({
 
     return (
       <div
-        className="flex items-center gap-1.5 h-8 min-w-[160px]"
+        className="flex items-center gap-1.5 h-8 w-full min-w-0 sm:min-w-[160px]"
         onClick={(e) => e.stopPropagation()}
       >
         <input
@@ -842,186 +853,301 @@ export default function TableView({
     </div>
   );
 
+  const activePresetLabel = useMemo(() => {
+    const matched = PRESET_DEFINITIONS.find((p) => p.id === activePresetId);
+    return matched ? t(matched.labelKey) : t('study:table.presets.custom');
+  }, [activePresetId, t]);
+
+  const renderFillActionGroup = () => (
+    <div className="flex items-center justify-between sm:justify-end gap-2 w-full sm:w-auto">
+      <span className="text-xs font-semibold text-slate-700 tabular-nums whitespace-nowrap">
+        {t('study:table.toolbar.scoreBadge', {
+          correct: fillScore.correct,
+          total: fillScore.total,
+        })}
+      </span>
+
+      <div className="inline-flex items-center h-8 rounded-control border border-slate-300 bg-white divide-x divide-slate-200 shrink-0">
+        <button
+          type="button"
+          onClick={handleResetFill}
+          className="h-full px-2.5 text-xs font-medium text-slate-700 hover:bg-slate-50 hover:text-slate-900 rounded-l-[6px] transition-colors duration-150 cursor-pointer whitespace-nowrap"
+        >
+          {t('study:table.toolbar.resetFill')}
+        </button>
+        <button
+          type="button"
+          onClick={handleCheckAll}
+          className="-my-px -mr-px h-8 px-3 text-xs font-semibold bg-primary hover:bg-primary-hover active:bg-primary-active text-primary-contrast border border-primary rounded-r-control transition-colors duration-150 cursor-pointer whitespace-nowrap"
+        >
+          {t('study:table.toolbar.checkAll')}
+        </button>
+      </div>
+    </div>
+  );
+
   return (
     <div className="flex flex-col gap-3">
-      {/* Interactive Toolbar */}
-      <Card className="p-2.5 sm:p-3 flex flex-col xl:flex-row xl:items-center justify-between gap-2.5">
-        {/* Preset Quick Mode Selector */}
-        <div
-          role="group"
-          aria-label={t('study:table.ariaLabel')}
-          className="flex flex-wrap items-center gap-0.5 bg-slate-100 border border-slate-200 p-0.5 rounded-control self-start"
-        >
-          {PRESET_DEFINITIONS.map((preset) => {
-            const isActive = activePresetId === preset.id;
-            return (
-              <button
-                key={preset.id}
-                type="button"
-                aria-pressed={isActive}
-                onClick={() => applyPreset(preset)}
-                className={`h-7 px-2.5 text-xs font-medium rounded-control transition-colors duration-150 cursor-pointer whitespace-nowrap ${
-                  isActive
-                    ? 'bg-primary text-primary-contrast'
-                    : 'text-slate-600 hover:text-slate-900 hover:bg-white'
+      {/* Compact Group Action Toolbar */}
+      <Card className="p-2 sm:p-2.5 flex flex-col gap-2">
+        <div className="flex items-center justify-between gap-2 flex-wrap xl:flex-nowrap">
+          {/* Mobile (< 640px): Compact Mode Dropdown */}
+          <div ref={modeWrapRef} className="relative flex-1 min-w-0 sm:hidden">
+            <button
+              type="button"
+              aria-haspopup="listbox"
+              aria-expanded={isModeMenuOpen}
+              aria-label={t('study:table.presets.modeSelectAria')}
+              onClick={() => {
+                setIsConfigOpen(false);
+                setIsExportOpen(false);
+                setIsModeMenuOpen((prev) => !prev);
+              }}
+              className="w-full h-8 px-2.5 rounded-control border border-slate-300 bg-white hover:bg-slate-50 text-xs font-medium text-slate-900 flex items-center justify-between gap-1.5 transition-colors duration-150 cursor-pointer"
+            >
+              <span className="truncate">{activePresetLabel}</span>
+              <ChevronDownIcon
+                className={`w-4 h-4 text-slate-500 shrink-0 transition-transform duration-150 ${
+                  isModeMenuOpen ? 'rotate-180' : ''
                 }`}
+                aria-hidden="true"
+              />
+            </button>
+
+            {isModeMenuOpen && (
+              <div
+                role="listbox"
+                aria-label={t('study:table.presets.modeSelectAria')}
+                className="absolute left-0 right-0 top-full mt-1.5 bg-white border border-slate-200 rounded-surface shadow-sm p-1 z-30 flex flex-col gap-0.5"
               >
-                {t(preset.labelKey)}
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Right Controls: Uniform h-8 height & rounded-control borders */}
-        <div className="flex flex-wrap items-center gap-2 justify-between xl:justify-end">
-          {hasFillColumns && (
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span className="inline-flex items-center h-8 px-2.5 rounded-control bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700 tabular-nums whitespace-nowrap">
-                {t('study:table.toolbar.scoreBadge', {
-                  correct: fillScore.correct,
-                  total: fillScore.total,
-                })}
-              </span>
-              <Button variant="primary" size="sm" onClick={handleCheckAll}>
-                {t('study:table.toolbar.checkAll')}
-              </Button>
-              <Button variant="secondary" size="sm" onClick={handleResetFill}>
-                {t('study:table.toolbar.resetFill')}
-              </Button>
-            </div>
-          )}
-
-          <div className="flex items-center gap-1.5">
-            {/* Column Configuration Trigger */}
-            <div ref={configWrapRef} className="relative">
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={() => {
-                  setIsExportOpen(false);
-                  setIsConfigOpen((prev) => !prev);
-                }}
-                aria-expanded={isConfigOpen}
-              >
-                <AdjustmentsHorizontalIcon className="w-4 h-4" aria-hidden="true" />
-                <span>{t('study:table.toolbar.columnsConfig')}</span>
-              </Button>
-
-              {isConfigOpen && (
-                <>
-                  {/* Desktop Popover */}
-                  <div className="hidden sm:block absolute right-0 top-full mt-1.5 w-80 bg-white border border-slate-200 rounded-surface shadow-sm p-3.5 z-30">
-                    <div className="flex items-center justify-between pb-2.5 mb-2.5 border-b border-slate-200">
-                      <span className="text-xs font-semibold text-slate-900">
-                        {t('study:table.toolbar.columnsConfigTitle')}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => setIsConfigOpen(false)}
-                        aria-label={t('study:table.toolbar.closeConfigAria')}
-                        className="p-1 text-slate-500 hover:text-slate-900 rounded-control cursor-pointer"
-                      >
-                        <XMarkIcon className="w-4 h-4" aria-hidden="true" />
-                      </button>
-                    </div>
-                    {renderColumnConfigContent()}
-                  </div>
-
-                  {/* Mobile Bottom Sheet */}
-                  <div
-                    className="sm:hidden fixed inset-0 bg-slate-900/40 z-50 flex items-end"
-                    onClick={() => setIsConfigOpen(false)}
-                  >
-                    <div
-                      className="w-full bg-white border-t border-slate-200 rounded-t-surface shadow-sm max-h-[85vh] flex flex-col"
-                      onClick={(e) => e.stopPropagation()}
+                {PRESET_DEFINITIONS.map((preset) => {
+                  const isActive = activePresetId === preset.id;
+                  return (
+                    <button
+                      key={preset.id}
+                      type="button"
+                      role="option"
+                      aria-selected={isActive}
+                      onClick={() => {
+                        applyPreset(preset);
+                        setIsModeMenuOpen(false);
+                      }}
+                      className={`w-full text-left px-2.5 py-2 text-xs font-medium rounded-control transition-colors duration-150 cursor-pointer ${
+                        isActive
+                          ? 'bg-primary text-primary-contrast'
+                          : 'text-slate-700 hover:bg-slate-50 hover:text-slate-900'
+                      }`}
                     >
-                      <div className="flex justify-center pt-2.5 pb-1">
-                        <span className="w-10 h-1 rounded-full bg-slate-300" />
-                      </div>
-                      <div className="px-4 py-2.5 border-b border-slate-200 flex items-center justify-between">
-                        <span className="text-sm font-semibold text-slate-900">
+                      {t(preset.labelKey)}
+                    </button>
+                  );
+                })}
+                {activePresetId === 'custom' && (
+                  <button
+                    type="button"
+                    role="option"
+                    aria-selected="true"
+                    onClick={() => {
+                      setIsModeMenuOpen(false);
+                      setIsConfigOpen(true);
+                    }}
+                    className="w-full text-left px-2.5 py-2 text-xs font-medium rounded-control bg-primary text-primary-contrast cursor-pointer"
+                  >
+                    {t('study:table.presets.custom')}
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+
+          {/* Desktop / Tablet (sm+): Inline Preset Segmented Tabs */}
+          <div
+            role="group"
+            aria-label={t('study:table.ariaLabel')}
+            className="hidden sm:inline-flex items-center gap-0.5 bg-slate-100 border border-slate-200 p-0.5 rounded-control shrink-0"
+          >
+            {PRESET_DEFINITIONS.map((preset) => {
+              const isActive = activePresetId === preset.id;
+              return (
+                <button
+                  key={preset.id}
+                  type="button"
+                  aria-pressed={isActive}
+                  onClick={() => applyPreset(preset)}
+                  className={`inline-flex items-center justify-center h-7 px-2.5 text-xs font-medium rounded-control transition-colors duration-150 cursor-pointer whitespace-nowrap ${
+                    isActive
+                      ? 'bg-primary text-primary-contrast'
+                      : 'text-slate-600 hover:text-slate-900 hover:bg-white'
+                  }`}
+                >
+                  {t(preset.labelKey)}
+                </button>
+              );
+            })}
+            {activePresetId === 'custom' && (
+              <button
+                type="button"
+                aria-pressed="true"
+                onMouseDown={(e) => e.stopPropagation()}
+                onClick={() => setIsConfigOpen((prev) => !prev)}
+                className="inline-flex items-center justify-center h-7 px-2.5 text-xs font-medium rounded-control bg-primary text-primary-contrast cursor-pointer whitespace-nowrap"
+              >
+                {t('study:table.presets.custom')}
+              </button>
+            )}
+          </div>
+
+          {/* Right Controls: Desktop Fill Group + Unified Utility Group (Columns | Export) */}
+          <div className="flex items-center gap-2 shrink-0 sm:ml-auto">
+            {hasFillColumns && (
+              <div className="hidden sm:flex">{renderFillActionGroup()}</div>
+            )}
+
+            <div className="inline-flex items-center h-8 rounded-control border border-slate-300 bg-white divide-x divide-slate-200">
+              {/* Column Configuration Trigger */}
+              <div ref={configWrapRef} className="relative h-full">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsModeMenuOpen(false);
+                    setIsExportOpen(false);
+                    setIsConfigOpen((prev) => !prev);
+                  }}
+                  aria-expanded={isConfigOpen}
+                  aria-label={t('study:table.toolbar.columnsConfig')}
+                  className="h-full w-9 sm:w-auto sm:px-2.5 inline-flex items-center justify-center gap-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 hover:text-slate-900 rounded-l-[6px] transition-colors duration-150 cursor-pointer whitespace-nowrap"
+                >
+                  <AdjustmentsHorizontalIcon className="w-4 h-4" aria-hidden="true" />
+                  <span className="hidden sm:inline">
+                    {t('study:table.toolbar.columnsConfig')}
+                  </span>
+                </button>
+
+                {isConfigOpen && (
+                  <>
+                    {/* Desktop Popover */}
+                    <div className="hidden sm:block absolute right-0 top-full mt-1.5 w-80 bg-white border border-slate-200 rounded-surface shadow-sm p-3.5 z-30">
+                      <div className="flex items-center justify-between pb-2.5 mb-2.5 border-b border-slate-200">
+                        <span className="text-xs font-semibold text-slate-900">
                           {t('study:table.toolbar.columnsConfigTitle')}
                         </span>
-                        <Button
-                          variant="secondary"
-                          size="icon"
+                        <button
+                          type="button"
                           onClick={() => setIsConfigOpen(false)}
                           aria-label={t('study:table.toolbar.closeConfigAria')}
+                          className="p-1 text-slate-500 hover:text-slate-900 rounded-control cursor-pointer"
                         >
-                          <XMarkIcon className="w-5 h-5" aria-hidden="true" />
-                        </Button>
+                          <XMarkIcon className="w-4 h-4" aria-hidden="true" />
+                        </button>
                       </div>
-                      <div className="p-4 overflow-y-auto">
-                        {renderColumnConfigContent()}
+                      {renderColumnConfigContent()}
+                    </div>
+
+                    {/* Mobile Bottom Sheet */}
+                    <div
+                      className="sm:hidden fixed inset-0 bg-slate-900/40 z-50 flex items-end"
+                      onClick={() => setIsConfigOpen(false)}
+                    >
+                      <div
+                        className="w-full bg-white border-t border-slate-200 rounded-t-surface shadow-sm max-h-[85vh] flex flex-col"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        <div className="flex justify-center pt-2.5 pb-1">
+                          <span className="w-10 h-1 rounded-full bg-slate-300" />
+                        </div>
+                        <div className="px-4 py-2.5 border-b border-slate-200 flex items-center justify-between">
+                          <span className="text-sm font-semibold text-slate-900">
+                            {t('study:table.toolbar.columnsConfigTitle')}
+                          </span>
+                          <Button
+                            variant="secondary"
+                            size="icon"
+                            onClick={() => setIsConfigOpen(false)}
+                            aria-label={t('study:table.toolbar.closeConfigAria')}
+                          >
+                            <XMarkIcon className="w-5 h-5" aria-hidden="true" />
+                          </Button>
+                        </div>
+                        <div className="p-4 overflow-y-auto">
+                          {renderColumnConfigContent()}
+                        </div>
                       </div>
                     </div>
+                  </>
+                )}
+              </div>
+
+              {/* Export Trigger */}
+              <div ref={exportWrapRef} className="relative h-full">
+                <button
+                  type="button"
+                  disabled={exporting || cards.length === 0}
+                  onClick={() => {
+                    setIsModeMenuOpen(false);
+                    setIsConfigOpen(false);
+                    setIsExportOpen((prev) => !prev);
+                  }}
+                  aria-expanded={isExportOpen}
+                  aria-label={t('study:table.toolbar.export')}
+                  className="h-full w-9 sm:w-auto sm:px-2.5 inline-flex items-center justify-center gap-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 hover:text-slate-900 rounded-r-[6px] transition-colors duration-150 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap"
+                >
+                  <ArrowDownTrayIcon className="w-4 h-4" aria-hidden="true" />
+                  <span className="hidden sm:inline">
+                    {exporting
+                      ? t('study:table.toolbar.exporting')
+                      : t('study:table.toolbar.export')}
+                  </span>
+                </button>
+
+                {isExportOpen && (
+                  <div className="absolute right-0 top-full mt-1.5 w-60 bg-white border border-slate-200 rounded-surface shadow-sm p-2 z-30 flex flex-col gap-1">
+                    {hasFillColumns && (
+                      <div className="px-2 py-2 border-b border-slate-200 mb-1">
+                        <Checkbox
+                          id="table-export-worksheet"
+                          checked={exportWorksheet}
+                          onChange={(e) => setExportWorksheet(e.target.checked)}
+                          label={t('study:table.toolbar.exportWorksheet')}
+                        />
+                      </div>
+                    )}
+                    <button
+                      type="button"
+                      disabled={exporting}
+                      onClick={() => handleExport('csv')}
+                      className="w-full text-left px-2.5 py-2 text-xs sm:text-sm font-medium text-slate-700 hover:bg-slate-50 hover:text-slate-900 rounded-control transition-colors duration-150 cursor-pointer"
+                    >
+                      {t('study:table.toolbar.exportCsv')}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={exporting}
+                      onClick={() => handleExport('excel')}
+                      className="w-full text-left px-2.5 py-2 text-xs sm:text-sm font-medium text-slate-700 hover:bg-slate-50 hover:text-slate-900 rounded-control transition-colors duration-150 cursor-pointer"
+                    >
+                      {t('study:table.toolbar.exportExcel')}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={exporting}
+                      onClick={() => handleExport('pdf')}
+                      className="w-full text-left px-2.5 py-2 text-xs sm:text-sm font-medium text-slate-700 hover:bg-slate-50 hover:text-slate-900 rounded-control transition-colors duration-150 cursor-pointer"
+                    >
+                      {t('study:table.toolbar.exportPdf')}
+                    </button>
                   </div>
-                </>
-              )}
-            </div>
-
-            {/* Export Trigger */}
-            <div ref={exportWrapRef} className="relative">
-              <Button
-                variant="secondary"
-                size="sm"
-                disabled={exporting || cards.length === 0}
-                onClick={() => {
-                  setIsConfigOpen(false);
-                  setIsExportOpen((prev) => !prev);
-                }}
-                aria-expanded={isExportOpen}
-              >
-                <ArrowDownTrayIcon className="w-4 h-4" aria-hidden="true" />
-                <span>
-                  {exporting
-                    ? t('study:table.toolbar.exporting')
-                    : t('study:table.toolbar.export')}
-                </span>
-              </Button>
-
-              {isExportOpen && (
-                <div className="absolute right-0 top-full mt-1.5 w-60 bg-white border border-slate-200 rounded-surface shadow-sm p-2 z-30 flex flex-col gap-1">
-                  {hasFillColumns && (
-                    <div className="px-2 py-2 border-b border-slate-200 mb-1">
-                      <Checkbox
-                        id="table-export-worksheet"
-                        checked={exportWorksheet}
-                        onChange={(e) => setExportWorksheet(e.target.checked)}
-                        label={t('study:table.toolbar.exportWorksheet')}
-                      />
-                    </div>
-                  )}
-                  <button
-                    type="button"
-                    disabled={exporting}
-                    onClick={() => handleExport('csv')}
-                    className="w-full text-left px-2.5 py-2 text-xs sm:text-sm font-medium text-slate-700 hover:bg-slate-50 hover:text-slate-900 rounded-control transition-colors duration-150 cursor-pointer"
-                  >
-                    {t('study:table.toolbar.exportCsv')}
-                  </button>
-                  <button
-                    type="button"
-                    disabled={exporting}
-                    onClick={() => handleExport('excel')}
-                    className="w-full text-left px-2.5 py-2 text-xs sm:text-sm font-medium text-slate-700 hover:bg-slate-50 hover:text-slate-900 rounded-control transition-colors duration-150 cursor-pointer"
-                  >
-                    {t('study:table.toolbar.exportExcel')}
-                  </button>
-                  <button
-                    type="button"
-                    disabled={exporting}
-                    onClick={() => handleExport('pdf')}
-                    className="w-full text-left px-2.5 py-2 text-xs sm:text-sm font-medium text-slate-700 hover:bg-slate-50 hover:text-slate-900 rounded-control transition-colors duration-150 cursor-pointer"
-                  >
-                    {t('study:table.toolbar.exportPdf')}
-                  </button>
-                </div>
-              )}
+                )}
+              </div>
             </div>
           </div>
         </div>
+
+        {/* Mobile (< 640px) Compact Fill Action Row */}
+        {hasFillColumns && (
+          <div className="sm:hidden pt-2 border-t border-slate-200">
+            {renderFillActionGroup()}
+          </div>
+        )}
       </Card>
 
       <CommonTable

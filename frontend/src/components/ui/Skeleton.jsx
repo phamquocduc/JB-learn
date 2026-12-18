@@ -278,16 +278,16 @@ export default function Skeleton({
         aria-busy="true"
         aria-label={t('skeleton.table')}
       >
-        <Card className="p-2.5 sm:p-3 flex flex-col xl:flex-row xl:items-center justify-between gap-2.5">
-          <div className="flex flex-wrap items-center gap-0.5 bg-slate-100 border border-slate-200 p-0.5 rounded-control self-start">
-            <div className="h-7 w-16 bg-slate-200 rounded-control animate-pulse" />
-            <div className="h-7 w-36 bg-slate-100 rounded-control animate-pulse" />
-            <div className="h-7 w-32 bg-slate-100 rounded-control animate-pulse" />
-            <div className="h-7 w-32 bg-slate-100 rounded-control animate-pulse" />
-          </div>
-          <div className="flex items-center gap-1.5 justify-end">
-            <div className="h-8 w-28 bg-slate-100 rounded-control animate-pulse" />
-            <div className="h-8 w-24 bg-slate-100 rounded-control animate-pulse" />
+        <Card className="p-2 sm:p-2.5 flex flex-col gap-2">
+          <div className="flex items-center justify-between gap-2">
+            <div className="sm:hidden flex-1 h-8 bg-slate-100 rounded-control animate-pulse" />
+            <div className="hidden sm:inline-flex items-center gap-0.5 bg-slate-100 border border-slate-200 p-0.5 rounded-control">
+              <div className="h-7 w-16 bg-slate-200 rounded-control animate-pulse" />
+              <div className="h-7 w-36 bg-slate-100 rounded-control animate-pulse" />
+              <div className="h-7 w-32 bg-slate-100 rounded-control animate-pulse" />
+              <div className="h-7 w-32 bg-slate-100 rounded-control animate-pulse" />
+            </div>
+            <div className="h-8 w-[74px] sm:w-44 bg-slate-100 rounded-control animate-pulse shrink-0" />
           </div>
         </Card>
 
