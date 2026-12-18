@@ -14,11 +14,11 @@ const VARIANT_CLASSES = {
 };
 
 const SIZE_CLASSES = {
-  badge: 'h-8 px-3 text-xs gap-1.5 rounded-control',
-  sm: 'h-8 px-3 text-xs gap-1.5 rounded-control',
-  md: 'h-9 sm:h-10 px-3.5 sm:px-4 text-sm gap-2 rounded-control',
-  lg: 'h-10 sm:h-11 px-4 sm:px-5 text-sm gap-2 rounded-control',
-  icon: 'w-8 h-8 sm:w-9 sm:h-9 p-0 justify-center rounded-control',
+  badge: 'h-8 px-3 text-xs gap-1.5 rounded-full',
+  sm: 'h-8 px-3 text-xs gap-1.5 rounded-full',
+  md: 'h-9 sm:h-10 px-3.5 sm:px-4 text-sm gap-2 rounded-full',
+  lg: 'h-10 sm:h-11 px-4 sm:px-5 text-sm gap-2 rounded-full',
+  icon: 'w-8 h-8 sm:w-9 sm:h-9 p-0 justify-center rounded-full',
 };
 
 export default function Button({

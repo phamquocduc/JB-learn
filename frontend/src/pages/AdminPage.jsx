@@ -11,6 +11,7 @@ import {
 } from '@heroicons/react/24/outline';
 import Skeleton from '../components/ui/Skeleton';
 import EmptyState from '../components/ui/EmptyState';
+import SegmentedTabs from '../components/ui/SegmentedTabs';
 import AdminOverviewTab from '../components/admin/AdminOverviewTab';
 import AdminUsersRolesTab from '../components/admin/AdminUsersRolesTab';
 import AdminContentTab from '../components/admin/AdminContentTab';
@@ -188,31 +189,13 @@ export default function AdminPage() {
           )}
         </div>
 
-        <div
-          role="tablist"
-          aria-label={t('admin:page.tablistAria')}
-          className="bg-white border border-slate-200 p-1 rounded-control flex items-center gap-1 overflow-x-auto max-w-full shrink-0"
-        >
-          {permittedTabs.map((tab) => {
-            const isSelected = activeTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                role="tab"
-                aria-selected={isSelected}
-                onClick={() => handleSelectTab(tab.id)}
-                className={`h-8 px-3 rounded-control text-xs sm:text-sm font-medium inline-flex items-center justify-center whitespace-nowrap transition-colors duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-sky-700 ${
-                  isSelected
-                    ? 'bg-primary text-primary-contrast'
-                    : 'text-slate-700 hover:text-slate-900 hover:bg-slate-100'
-                }`}
-              >
-                <span>{tab.label}</span>
-              </button>
-            );
-          })}
-        </div>
+        <SegmentedTabs
+          ariaLabel={t('admin:page.tablistAria')}
+          activeTab={activeTab}
+          onChange={handleSelectTab}
+          className="shrink-0"
+          tabs={permittedTabs}
+        />
       </header>
 
       {/* Active Subsystem Panel */}

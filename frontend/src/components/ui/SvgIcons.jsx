@@ -184,4 +184,39 @@ export function AppLogoSvg({
   );
 }
 
+export function CourseProgressRingSvg({
+  percentage = 0,
+  className = 'w-9 h-9 shrink-0',
+}) {
+  const clamped = Math.max(0, Math.min(100, Number(percentage) || 0));
+  const radius = 14;
+  const circumference = 2 * Math.PI * radius;
+  const dashOffset = circumference * (1 - clamped / 100);
+
+  return (
+    <svg className={className} viewBox="0 0 36 36" fill="none" aria-hidden="true">
+      <circle
+        cx="18"
+        cy="18"
+        r={radius}
+        stroke="#cbd5e1"
+        strokeWidth="4"
+      />
+      {clamped > 0 && (
+        <circle
+          cx="18"
+          cy="18"
+          r={radius}
+          stroke="var(--color-primary, #0369a1)"
+          strokeWidth="4"
+          strokeLinecap="round"
+          strokeDasharray={circumference}
+          strokeDashoffset={dashOffset}
+          transform="rotate(-90 18 18)"
+        />
+      )}
+    </svg>
+  );
+}
+
 

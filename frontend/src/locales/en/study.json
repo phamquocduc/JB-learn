@@ -76,9 +76,12 @@
   },
   "flashcard": {
     "counter": "Card {{current}} / {{total}}",
+    "sessionProgress": "Session progress",
     "reveal": "Flip card",
     "hide": "Show front",
     "flipHint": "Press Space or tap to reveal answer",
+    "flipHintBefore": "Click card or press",
+    "flipHintAfter": "to flip",
     "frontAria": "Front of {{frontText}}. Click to reveal meaning.",
     "backAria": "Back of {{frontText}}. Click to view front.",
     "prevAria": "Previous card",
@@ -364,7 +367,134 @@
     "blockedTitle": "Module unavailable for your current role",
     "disabledTitle": "Courses feature is temporarily unavailable",
     "blockedDesc": "Your account does not currently have permission to view the Courses module.",
-    "disabledDescFallback": "The Courses module is temporarily closed."
+    "disabledDescFallback": "The Courses module is temporarily closed.",
+    "typeFilterAll": "All types",
+    "openDeck": "Study",
+    "resumeDeck": "Resume",
+    "focusTags": {
+      "core": "Core",
+      "topic": "Topic",
+      "exam": "Exam prep"
+    },
+    "typeSections": {
+      "vocabulary": {
+        "title": "Vocabulary",
+        "desc": "Learn words, readings, and real-world usage"
+      },
+      "kanji": {
+        "title": "Kanji",
+        "desc": "Practice character recognition, readings, and roots"
+      },
+      "grammar": {
+        "title": "Grammar",
+        "desc": "Understand sentence patterns, connections, and examples"
+      }
+    },
+    "roadmap": {
+      "title": "Learning roadmap",
+      "allStages": "All stages",
+      "starterShort": "Starter",
+      "starterTitle": "Starter · Kana & Pronunciation",
+      "starterDesc": "Master Hiragana, Katakana, long vowels, and basic greetings before starting N5.",
+      "starterSteps": [
+        "1. Hiragana alphabet (46 basic characters, dakuten & combinations)",
+        "2. Katakana alphabet (loanwords & long vowel rules)",
+        "3. Pronunciation basics, numbers & everyday greetings"
+      ],
+      "levels": {
+        "N5": {
+          "label": "N5 · Beginner 1",
+          "shortDesc": "Daily essentials (~800 words, ~100 Kanji)"
+        },
+        "N4": {
+          "label": "N4 · Beginner 2",
+          "shortDesc": "Extended conversation & verb forms (~1,500 words, ~300 Kanji)"
+        },
+        "N3": {
+          "label": "N3 · Intermediate",
+          "shortDesc": "Short reading & intermediate grammar (~3,700 words, ~650 Kanji)"
+        },
+        "N2": {
+          "label": "N2 · Upper-Intermediate",
+          "shortDesc": "News reading & workplace Japanese"
+        },
+        "N1": {
+          "label": "N1 · Advanced",
+          "shortDesc": "Complex texts, academic & nuanced contexts"
+        }
+      },
+      "stageEmpty": "No decks available in this stage yet.",
+      "stageSuggestedTitle": "Recommended study order for this stage",
+      "stagePillarVocab": "1. Core Vocabulary — Build topic-based words for reading and listening.",
+      "stagePillarKanji": "2. Kanji — Master characters, Hiragana readings, and Sino-Vietnamese roots.",
+      "stagePillarGrammar": "3. Grammar — Learn sentence patterns and practice usage in context.",
+      "createForLevel": "Create {{level}} deck",
+      "decksCount": "{{count}} decks",
+      "noDecksBadge": "No decks yet",
+      "expandStageAria": "Toggle {{stage}} roadmap guide",
+      "pageTitle": "JLPT Learning Path",
+      "currentLevelLabel": "Current level",
+      "selectedLevelLabel": "Selected level",
+      "availableDecks": "Available decks",
+      "totalCards": "Total cards",
+      "completed": "Completed",
+      "journeyTitle": "Your learning journey",
+      "journeyRange": "Starter → N1",
+      "journeyHint": "{{level}} is your current level. Select a level to explore its curriculum.",
+      "journeyViewingHint": "Viewing {{level}}. Select any level to switch.",
+      "chooseSubject": "Choose a subject and start learning.",
+      "backToSubjects": "All {{level}} subjects",
+      "notStarted": "Not started",
+      "inProgress": "In progress · {{studied}}/{{total}}",
+      "completedDeck": "Completed · {{total}}/{{total}}",
+      "currentBadge": "Current",
+      "currentTag": "{{level}} current",
+      "exploreLevel": "Explore level",
+      "starterSubtitle": "Getting started",
+      "pageSubtitle": "Your Japanese learning journey, from beginner to advanced.",
+      "heroGreetingJp": "日本語を学ぼう。",
+      "heroMotivation": "Let's keep going!",
+      "heroLearningAt": "You're currently learning at {{level}} level.",
+      "continueLearningBtn": "Continue learning",
+      "journeySubtitle": "One step at a time, from beginner to advanced.",
+      "viewRoadmap": "Back to current",
+      "curriculumSubtitle": "Build your vocabulary, master grammar, and improve your Japanese.",
+      "cheerTitle": "Keep going! You're making great progress!",
+      "cheerSubtitle": "Just a few more sessions to reach your next milestone.",
+      "cheerSubtitleActive": "You've studied {{studied}}/{{total}} cards in {{level}}.",
+      "viewProgress": "View progress",
+      "stageShort": {
+        "starter": "Getting started",
+        "N5": "Beginner",
+        "N4": "Elementary",
+        "N3": "Intermediate",
+        "N2": "Advanced",
+        "N1": "Master"
+      },
+      "starterColumns": [
+        {
+          "kana": "あ",
+          "title": "Hiragana",
+          "desc": "46 basic characters & combinations",
+          "cardTitle": "Core Hiragana alphabet",
+          "meta": "46 characters · Reading & writing"
+        },
+        {
+          "kana": "ア",
+          "title": "Katakana",
+          "desc": "Loanwords & long vowel rules",
+          "cardTitle": "Essential Katakana chart",
+          "meta": "46 characters · Loanwords"
+        },
+        {
+          "kana": "音",
+          "title": "Pronunciation",
+          "desc": "Pitch basics, numbers & greetings",
+          "cardTitle": "Sound rules & everyday greetings",
+          "meta": "Pronunciation · Daily phrases"
+        }
+      ]
+    }
   },
   "home": {
     "loadErrorTitle": "Could not load flashcards",

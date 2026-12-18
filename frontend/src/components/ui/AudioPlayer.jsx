@@ -19,6 +19,7 @@ function cleanSpeechText(raw = '') {
 export default function AudioPlayer({
   text = '',
   compact = false,
+  iconOnly = false,
   className = '',
 }) {
   const { t } = useTranslation('common');
@@ -92,6 +93,29 @@ export default function AudioPlayer({
   };
 
   if (!isSupported || !text) return null;
+
+  if (iconOnly) {
+    return (
+      <button
+        type="button"
+        onClick={handleTogglePlay}
+        aria-label={
+          isPlaying ? t('audio.stopCompactAria') : t('audio.listenTextAria', { text })
+        }
+        className={`w-8 h-8 inline-flex items-center justify-center rounded-full border transition-colors duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-sky-700 ${
+          isPlaying
+            ? 'bg-sky-700 text-white border-sky-700'
+            : 'bg-white hover:bg-sky-50 text-slate-600 hover:text-sky-700 border-slate-200 hover:border-sky-300'
+        } ${className}`}
+      >
+        {isPlaying ? (
+          <PauseIcon className="w-4 h-4" aria-hidden="true" />
+        ) : (
+          <SpeakerWaveIcon className="w-4 h-4" aria-hidden="true" />
+        )}
+      </button>
+    );
+  }
 
   if (compact) {
     return (

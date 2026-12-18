@@ -336,7 +336,7 @@ export default function AdminAppearanceTab() {
                       color: contrastTextColor,
                       borderColor: previewHex,
                     }}
-                    className="h-[22px] px-2 text-[11px] font-medium leading-none rounded-badge border inline-flex items-center justify-center transition-colors duration-150"
+                    className="h-[22px] px-2.5 text-[11px] font-medium leading-none rounded-full border inline-flex items-center justify-center transition-colors duration-150"
                   >
                     N3
                   </span>

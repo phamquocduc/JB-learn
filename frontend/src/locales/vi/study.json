@@ -76,9 +76,12 @@
   },
   "flashcard": {
     "counter": "Thẻ {{current}} / {{total}}",
+    "sessionProgress": "Tiến độ phiên học",
     "reveal": "Lật thẻ",
     "hide": "Xem mặt trước",
     "flipHint": "Nhấn Space hoặc nút để lật xem nghĩa",
+    "flipHintBefore": "Nhấn thẻ hoặc phím",
+    "flipHintAfter": "để lật",
     "frontAria": "Mặt trước thẻ {{frontText}}. Bấm để lật xem ý nghĩa.",
     "backAria": "Mặt sau thẻ {{frontText}}. Bấm để xem mặt trước.",
     "prevAria": "Thẻ trước",
@@ -364,7 +367,134 @@
     "blockedTitle": "Phân hệ không khả dụng với vai trò hiện tại",
     "disabledTitle": "Khoá học đang tạm ngưng",
     "blockedDesc": "Tài khoản của bạn hiện chưa được cấp quyền xem phân hệ Khoá học.",
-    "disabledDescFallback": "Phân hệ khoá học hiện đang tạm đóng."
+    "disabledDescFallback": "Phân hệ khoá học hiện đang tạm đóng.",
+    "typeFilterAll": "Tất cả loại",
+    "openDeck": "Học ngay",
+    "resumeDeck": "Học tiếp",
+    "focusTags": {
+      "core": "Nền tảng",
+      "topic": "Chuyên đề",
+      "exam": "Luyện thi"
+    },
+    "typeSections": {
+      "vocabulary": {
+        "title": "Từ vựng",
+        "desc": "Ghi nhớ từ mới, cách đọc và ngữ cảnh sử dụng"
+      },
+      "kanji": {
+        "title": "Hán tự",
+        "desc": "Luyện nhận diện mặt chữ, cách đọc và âm Hán Việt"
+      },
+      "grammar": {
+        "title": "Ngữ pháp",
+        "desc": "Hiểu cấu trúc câu, cách nối thể và ví dụ minh hoạ"
+      }
+    },
+    "roadmap": {
+      "title": "Lộ trình học tập",
+      "allStages": "Tất cả chặng",
+      "starterShort": "Nhập môn",
+      "starterTitle": "Nhập môn · Bảng chữ cái & Phát âm",
+      "starterDesc": "Làm quen Hiragana, Katakana, trường âm, âm ghép và mẫu câu chào hỏi trước khi bước vào N5.",
+      "starterSteps": [
+        "1. Bảng chữ cái Hiragana (46 âm cơ bản, âm đục & âm ghép)",
+        "2. Bảng chữ cái Katakana (từ vựng ngoại lai & quy tắc trường âm)",
+        "3. Quy tắc phát âm, số đếm và giao tiếp chào hỏi nền tảng"
+      ],
+      "levels": {
+        "N5": {
+          "label": "N5 · Sơ cấp 1",
+          "shortDesc": "Nền tảng giao tiếp hằng ngày (~800 từ, ~100 Hán tự)"
+        },
+        "N4": {
+          "label": "N4 · Sơ cấp 2",
+          "shortDesc": "Hội thoại mở rộng & chia thể (~1.500 từ, ~300 Hán tự)"
+        },
+        "N3": {
+          "label": "N3 · Trung cấp",
+          "shortDesc": "Đọc hiểu ngắn & ngữ pháp trung cấp (~3.700 từ, ~650 Hán tự)"
+        },
+        "N2": {
+          "label": "N2 · Trung - Cao cấp",
+          "shortDesc": "Đọc báo, tin tức & tiếng Nhật công sở"
+        },
+        "N1": {
+          "label": "N1 · Cao cấp",
+          "shortDesc": "Ngữ cảnh chuyên sâu, học thuật & văn bản phức tạp"
+        }
+      },
+      "stageEmpty": "Chặng này hiện chưa có bộ thẻ nào.",
+      "stageSuggestedTitle": "Trình tự học khuyến nghị cho chặng này",
+      "stagePillarVocab": "1. Từ vựng trọng tâm — Tích luỹ vốn từ theo chủ đề để đọc và nghe hiểu câu.",
+      "stagePillarKanji": "2. Hán tự — Ghi nhớ mặt chữ, cách đọc Hiragana và âm Hán Việt.",
+      "stagePillarGrammar": "3. Ngữ pháp — Nắm cấu trúc ghép câu và luyện phản xạ qua ví dụ.",
+      "createForLevel": "Tạo bộ thẻ {{level}}",
+      "decksCount": "{{count}} bộ thẻ",
+      "noDecksBadge": "Chưa có bộ thẻ",
+      "expandStageAria": "Xem gợi ý lộ trình {{stage}}",
+      "pageTitle": "Lộ trình học JLPT",
+      "currentLevelLabel": "Cấp độ hiện tại",
+      "selectedLevelLabel": "Cấp độ đang xem",
+      "availableDecks": "Bộ thẻ hiện có",
+      "totalCards": "Tổng số thẻ",
+      "completed": "Hoàn thành",
+      "journeyTitle": "Hành trình học tập",
+      "journeyRange": "Nhập môn → N1",
+      "journeyHint": "{{level}} là cấp độ hiện tại. Chọn một cấp độ để xem nội dung tương ứng.",
+      "journeyViewingHint": "Đang xem lộ trình {{level}}. Chọn cấp độ khác để chuyển nhanh.",
+      "chooseSubject": "Chọn một chủ đề để bắt đầu học.",
+      "backToSubjects": "Tất cả chủ đề {{level}}",
+      "notStarted": "Chưa bắt đầu",
+      "inProgress": "Đang học · {{studied}}/{{total}}",
+      "completedDeck": "Hoàn thành · {{total}}/{{total}}",
+      "currentBadge": "Hiện tại",
+      "currentTag": "{{level}} hiện tại",
+      "exploreLevel": "Xem lộ trình",
+      "starterSubtitle": "Làm quen cơ bản",
+      "pageSubtitle": "Hành trình chinh phục tiếng Nhật từ nhập môn đến cao cấp.",
+      "heroGreetingJp": "日本語を学ぼう。",
+      "heroMotivation": "Tiếp tục cố gắng!",
+      "heroLearningAt": "Bạn đang học ở cấp độ {{level}}.",
+      "continueLearningBtn": "Tiếp tục học",
+      "journeySubtitle": "Từng bước một, từ nhập môn đến thành thạo.",
+      "viewRoadmap": "Về cấp hiện tại",
+      "curriculumSubtitle": "Mở rộng từ vựng, nắm vững ngữ pháp và nâng cao tiếng Nhật.",
+      "cheerTitle": "Cố lên! Bạn đang tiến bộ rất tốt!",
+      "cheerSubtitle": "Chỉ thêm vài phiên ôn tập nữa là bạn sẽ chạm mốc tiếp theo.",
+      "cheerSubtitleActive": "Bạn đã hoàn thành {{studied}}/{{total}} thẻ ở chặng {{level}}.",
+      "viewProgress": "Xem tiến độ",
+      "stageShort": {
+        "starter": "Làm quen",
+        "N5": "Sơ cấp 1",
+        "N4": "Sơ cấp 2",
+        "N3": "Trung cấp",
+        "N2": "Trung - Cao",
+        "N1": "Cao cấp"
+      },
+      "starterColumns": [
+        {
+          "kana": "あ",
+          "title": "Hiragana",
+          "desc": "46 âm cơ bản, âm đục & âm ghép",
+          "cardTitle": "Bảng chữ cái Hiragana nền tảng",
+          "meta": "46 âm cơ bản · Đọc & viết"
+        },
+        {
+          "kana": "ア",
+          "title": "Katakana",
+          "desc": "Từ ngoại lai & quy tắc trường âm",
+          "cardTitle": "Bảng chữ cái Katakana mở rộng",
+          "meta": "46 âm cơ bản · Từ mượn"
+        },
+        {
+          "kana": "音",
+          "title": "Phát âm",
+          "desc": "Trọng âm, số đếm & chào hỏi",
+          "cardTitle": "Quy tắc phát âm & giao tiếp đầu",
+          "meta": "Phát âm · Mẫu câu chào hỏi"
+        }
+      ]
+    }
   },
   "home": {
     "loadErrorTitle": "Không thể tải dữ liệu thẻ học",

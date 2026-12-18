@@ -13,10 +13,10 @@
   --spacing-space-6: 24px;
   --spacing-space-8: 32px;
 
-  /* Flat UI Soft-Subtle Corner Radius Tokens */
-  --radius-badge: 5px;
-  --radius-control: 7px;
-  --radius-surface: 10px;
+  /* Flat UI Modern Soft Corner Radius Tokens */
+  --radius-badge: 6px;
+  --radius-control: 10px;
+  --radius-surface: 16px;
 }
 
 @theme inline {
@@ -29,6 +29,41 @@
   --color-primary-border: var(--color-sky-200);
   --color-primary-contrast: var(--color-primary-contrast, #ffffff);
   --color-primary-fg: var(--color-primary-contrast, #ffffff);
+
+  /* Brand Learning Palette (Blue / Warm Yellow / Soft Orange / Mint / Violet) */
+  --color-brand-blue: #2563eb;
+  --color-brand-blue-soft: #eceffe;
+  --color-brand-blue-tile: #d7e4fe;
+  --color-brand-blue-border: #e1ebfe;
+  --color-brand-blue-ink: #1e40af;
+
+  --color-brand-yellow: #f5c76b;
+  --color-brand-yellow-soft: #fef1de;
+  --color-brand-yellow-tile: #fae3b8;
+  --color-brand-yellow-border: #f8e6c6;
+  --color-brand-yellow-ink: #854d0e;
+
+  --color-brand-orange: #f2a77e;
+  --color-brand-orange-soft: #fdece5;
+  --color-brand-orange-tile: #fad5c8;
+  --color-brand-orange-border: #f8ded5;
+  --color-brand-orange-ink: #9a3412;
+
+  --color-brand-mint: #70b9a7;
+  --color-brand-mint-soft: #eaf6f2;
+  --color-brand-mint-border: #b9e0d5;
+  --color-brand-mint-ink: #115e59;
+
+  --color-brand-violet: #7c3aed;
+  --color-brand-violet-soft: #f3eeff;
+  --color-brand-violet-border: #ddd6fe;
+  --color-brand-violet-ink: #5b21b6;
+
+  /* Courses Hero & Encouragement Banner Tokens */
+  --color-hero-cream: #fcf0e0;
+  --color-hero-cream-pill: #f6dcb0;
+  --color-hero-cream-ink: #78490e;
+  --color-cheer-bg: #eef4fc;
 }
 
 /* Ensure text on primary background dynamically maintains accessible WCAG contrast */

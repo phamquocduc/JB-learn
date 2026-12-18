@@ -4,11 +4,11 @@ import { useTranslation } from 'react-i18next';
 import {
   MagnifyingGlassIcon,
   XMarkIcon,
-  AdjustmentsHorizontalIcon,
   EllipsisHorizontalIcon,
 } from '@heroicons/react/24/outline';
 import Button from '../components/ui/Button';
 import Card from '../components/ui/Card';
+import FilterTriggerButton from '../components/ui/FilterTriggerButton';
 import Skeleton from '../components/ui/Skeleton';
 import EmptyState from '../components/ui/EmptyState';
 import ShadowingResumeHero from '../components/shadowing/ShadowingResumeHero';
@@ -323,25 +323,13 @@ export default function ShadowingLibraryPage() {
               </div>
 
               {/* Mobile Filter Bottom Sheet Trigger */}
-              <button
-                type="button"
+              <FilterTriggerButton
+                label={t('shadowing:library.filters.filterAria')}
+                isOpen={isBottomSheetOpen}
+                activeCount={activeFilterChips.length}
                 onClick={() => setIsBottomSheetOpen(true)}
-                aria-expanded={isBottomSheetOpen}
-                aria-haspopup="dialog"
-                aria-label={t('shadowing:library.filters.filterAria')}
-                className={`sm:hidden relative w-9 h-9 rounded-control border inline-flex items-center justify-center shrink-0 cursor-pointer transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-sky-700 ${
-                  activeFilterChips.length > 0 || isBottomSheetOpen
-                    ? 'bg-sky-50 border-sky-300 text-sky-800'
-                    : 'bg-white border-slate-300 hover:border-slate-400 hover:bg-slate-50 text-slate-700'
-                }`}
-              >
-                <AdjustmentsHorizontalIcon className="w-4 h-4" aria-hidden="true" />
-                {activeFilterChips.length > 0 && (
-                  <span className="absolute -top-1 -right-1 inline-flex items-center justify-center min-w-4 h-4 px-1 rounded-badge bg-sky-700 text-white text-[11px] font-medium tabular-nums">
-                    {activeFilterChips.length}
-                  </span>
-                )}
-              </button>
+                className="sm:hidden h-9"
+              />
             </div>
 
             {/* Mobile Active Filter Chips */}
