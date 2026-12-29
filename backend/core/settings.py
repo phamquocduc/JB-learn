@@ -51,6 +51,7 @@ INSTALLED_APPS = [
     "users.apps.UsersConfig",
     "cards.apps.CardsConfig",
     "shadowing",
+    "classrooms.apps.ClassroomsConfig",
 ]
 
 AUTH_USER_MODEL = "users.User"

@@ -9,6 +9,15 @@ class ShadowingVideoQuerySet(models.QuerySet):
 
     def visible_to(self, user):
         if user and user.is_authenticated:
+            from classrooms.models import get_active_classroom_ids
+
+            cls_ids = get_active_classroom_ids(user)
+            if cls_ids:
+                return self.filter(
+                    Q(is_public=True)
+                    | Q(created_by=user)
+                    | Q(classrooms__in=cls_ids)
+                ).distinct()
             return self.filter(Q(is_public=True) | Q(created_by=user))
         return self.filter(is_public=True)
 
@@ -135,6 +144,12 @@ class ShadowingVideo(models.Model):
         default=True,
         db_index=True,
         verbose_name="Công khai",
+    )
+    classrooms = models.ManyToManyField(
+        "classrooms.Classroom",
+        blank=True,
+        related_name="shadowing_videos",
+        verbose_name="Lớp học được gắn",
     )
     created_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,

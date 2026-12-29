@@ -8,6 +8,9 @@ import LoginPage from '../pages/LoginPage';
 import RegisterPage from '../pages/RegisterPage';
 import ShadowingLibraryPage from '../pages/ShadowingLibraryPage';
 import ShadowingWorkspacePage from '../pages/ShadowingWorkspacePage';
+import ClassroomsPage from '../pages/ClassroomsPage';
+import ClassroomDetailPage from '../pages/ClassroomDetailPage';
+import JoinClassroomPage from '../pages/JoinClassroomPage';
 import AdminPage from '../pages/AdminPage';
 
 export default function AppRoutes() {
@@ -21,6 +24,9 @@ export default function AppRoutes() {
         <Route path="/my-cards" element={<HomePage key="home-mine" defaultScope="mine" />} />
         <Route path="shadowing" element={<ShadowingLibraryPage />} />
         <Route path="shadowing/:videoId" element={<ShadowingWorkspacePage />} />
+        <Route path="/classrooms" element={<ClassroomsPage />} />
+        <Route path="/classrooms/:classroomId" element={<ClassroomDetailPage />} />
+        <Route path="/join/:inviteCode" element={<JoinClassroomPage />} />
         <Route path="/admin" element={<AdminPage />} />
       </Route>
 

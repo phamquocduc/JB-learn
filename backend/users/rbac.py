@@ -48,6 +48,11 @@ PERMISSION_GROUPS: list[dict[str, Any]] = [
             "shadowing.extraction",
         ],
     },
+    {
+        "key": "classrooms",
+        "label": "Lớp học",
+        "visibility_keys": ["classrooms"],
+    },
     {"key": "users", "label": "Tài khoản", "visibility_keys": []},
     {"key": "roles", "label": "Vai trò", "visibility_keys": []},
     {"key": "modules", "label": "Tính năng", "visibility_keys": []},
@@ -84,6 +89,9 @@ PERMISSION_CATALOG: list[dict[str, str]] = [
     {"code": "shadowing.create", "group": "shadowing", "label": "Thêm bài hệ thống"},
     {"code": "shadowing.edit", "group": "shadowing", "label": "Sửa mọi bài & phụ đề"},
     {"code": "shadowing.delete", "group": "shadowing", "label": "Xóa mọi bài Shadowing"},
+    # Module: Lớp học
+    {"code": "classrooms.view", "group": "classrooms", "label": "Xem lớp học"},
+    {"code": "classrooms.create", "group": "classrooms", "label": "Tạo & quản lý lớp học"},
     # Module: users
     {"code": "users.view", "group": "users", "label": "Xem danh sách"},
     {"code": "users.create", "group": "users", "label": "Tạo tài khoản"},
@@ -210,6 +218,8 @@ MODERATOR_DEFAULT_PERMISSIONS: list[str] = [
     "shadowing.create",
     "shadowing.edit",
     "shadowing.delete",
+    "classrooms.view",
+    "classrooms.create",
 ]
 
 LEARNER_DEFAULT_PERMISSIONS: list[str] = [
@@ -226,6 +236,7 @@ LEARNER_DEFAULT_PERMISSIONS: list[str] = [
     "shadowing.create_own",
     "shadowing.edit_own",
     "shadowing.delete_own",
+    "classrooms.view",
 ]
 
 BUILTIN_ROLES: list[dict[str, Any]] = [

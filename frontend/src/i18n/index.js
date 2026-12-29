@@ -8,6 +8,7 @@ import viShadowing from '../locales/vi/shadowing.json';
 import viAdmin from '../locales/vi/admin.json';
 import viRbac from '../locales/vi/rbac.json';
 import viErrors from '../locales/vi/errors.json';
+import viClassrooms from '../locales/vi/classrooms.json';
 
 import enCommon from '../locales/en/common.json';
 import enAuth from '../locales/en/auth.json';
@@ -16,6 +17,7 @@ import enShadowing from '../locales/en/shadowing.json';
 import enAdmin from '../locales/en/admin.json';
 import enRbac from '../locales/en/rbac.json';
 import enErrors from '../locales/en/errors.json';
+import enClassrooms from '../locales/en/classrooms.json';
 
 export const LANGUAGE_STORAGE_KEY = 'jb_app_language';
 export const SUPPORTED_LANGUAGES = ['vi', 'en'];
@@ -57,6 +59,7 @@ export const resources = {
     admin: viAdmin,
     rbac: viRbac,
     errors: viErrors,
+    classrooms: viClassrooms,
   },
   en: {
     common: enCommon,
@@ -66,6 +69,7 @@ export const resources = {
     admin: enAdmin,
     rbac: enRbac,
     errors: enErrors,
+    classrooms: enClassrooms,
   },
 };
 
@@ -79,7 +83,7 @@ i18n
     fallbackLng: DEFAULT_LANGUAGE,
     supportedLngs: SUPPORTED_LANGUAGES,
     defaultNS: 'common',
-    ns: ['common', 'auth', 'study', 'shadowing', 'admin', 'rbac', 'errors'],
+    ns: ['common', 'auth', 'study', 'shadowing', 'admin', 'rbac', 'errors', 'classrooms'],
     interpolation: {
       escapeValue: false,
     },

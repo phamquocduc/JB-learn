@@ -5,6 +5,7 @@ import {
   HomeIcon,
   RectangleStackIcon,
   FilmIcon,
+  UserGroupIcon,
   ShieldCheckIcon,
   UserIcon,
   ChevronUpDownIcon,
@@ -65,6 +66,13 @@ const NAV_ITEMS = [
       'shadowing.edit',
       'shadowing.delete',
     ],
+  },
+  {
+    to: '/classrooms',
+    labelKey: 'nav.classrooms',
+    icon: UserGroupIcon,
+    end: false,
+    viewPerms: ['classrooms.view', 'classrooms.create'],
   },
 ];
 

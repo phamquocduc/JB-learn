@@ -1,0 +1,121 @@
+{
+  "title": "Classrooms",
+  "actions": {
+    "create": "Create classroom",
+    "join": "Join classroom",
+    "copyInviteLink": "Copy invite link",
+    "copyCode": "Copy code",
+    "regenerateCode": "Regenerate code",
+    "approve": "Approve",
+    "remove": "Remove",
+    "attachCourse": "Attach course",
+    "attachVideo": "Attach video",
+    "detach": "Remove from class",
+    "openClass": "Open class",
+    "deleteClass": "Delete classroom"
+  },
+  "tabs": {
+    "content": "Materials",
+    "members": "Students & Progress",
+    "settings": "Settings"
+  },
+  "fields": {
+    "name": "Classroom name",
+    "namePlaceholder": "Example: N3 Evening Cohort",
+    "description": "Description",
+    "descriptionPlaceholder": "Schedule or class goals...",
+    "level": "Level",
+    "inviteCode": "Invite code",
+    "inviteCodePlaceholder": "Enter 8-character code",
+    "inviteEnabled": "Allow joining via invite code",
+    "requireApproval": "Require teacher approval before access",
+    "inviteMaxUses": "Maximum invite uses",
+    "inviteMaxUsesPlaceholder": "Leave blank for unlimited",
+    "inviteExpiresAt": "Invite expiration time"
+  },
+  "status": {
+    "active": "Active",
+    "pending": "Pending",
+    "removed": "Removed",
+    "inviteLocked": "Invite locked",
+    "inviteExpired": "Expired",
+    "inviteFull": "Limit reached"
+  },
+  "roles": {
+    "teacher": "Teacher",
+    "ta": "Teaching assistant",
+    "student": "Student"
+  },
+  "stats": {
+    "students": "Students",
+    "pending": "Pending",
+    "courses": "Courses",
+    "videos": "Videos",
+    "cards": "cards",
+    "segments": "segments",
+    "uses": "Uses"
+  },
+  "table": {
+    "student": "Student",
+    "cardsProgress": "Cards reviewed",
+    "mastered": "Mastered",
+    "completion": "Completion",
+    "videos": "Videos started",
+    "lastActive": "Last active",
+    "status": "Status",
+    "actions": "Actions",
+    "never": "No activity yet"
+  },
+  "empty": {
+    "title": "No classrooms yet",
+    "description": "Create a new classroom or enter an invite code from your teacher.",
+    "guestTitle": "Sign in to access classrooms",
+    "guestDescription": "Private classroom materials are only visible to signed-in members.",
+    "noContent": "No materials attached to this classroom yet.",
+    "allAttached": "All available materials are already attached.",
+    "noMembers": "No students yet.",
+    "pendingNotice": "Your request to join this classroom is waiting for teacher approval."
+  },
+  "messages": {
+    "created": "Classroom created.",
+    "updated": "Classroom settings updated.",
+    "deleted": "Classroom deleted.",
+    "codeRegenerated": "Invite code rotated. The old code is now invalid.",
+    "linkCopied": "Invite link copied.",
+    "codeCopied": "Invite code copied.",
+    "memberApproved": "Student approved.",
+    "memberRemoved": "Student removed from classroom.",
+    "contentUpdated": "Classroom materials updated.",
+    "confirmDelete": "Delete this classroom? Students will lose access to its private materials."
+  },
+  "dateTimePicker": {
+    "placeholder": "Select date & time",
+    "today": "Today",
+    "clear": "Clear",
+    "done": "Done",
+    "time": "Time",
+    "hourLabel": "Hour",
+    "minuteLabel": "Minute",
+    "prevMonth": "Previous month",
+    "nextMonth": "Next month",
+    "close": "Close",
+    "preset24h": "+24 hours",
+    "preset7d": "+7 days",
+    "preset30d": "+30 days",
+    "monthNames": [
+      "January",
+      "February",
+      "March",
+      "April",
+      "May",
+      "June",
+      "July",
+      "August",
+      "September",
+      "October",
+      "November",
+      "December"
+    ],
+    "weekdays": ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"]
+  }
+}

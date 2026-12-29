@@ -1,0 +1,121 @@
+{
+  "title": "Lớp học",
+  "actions": {
+    "create": "Tạo lớp học",
+    "join": "Tham gia lớp",
+    "copyInviteLink": "Sao chép link mời",
+    "copyCode": "Sao chép mã",
+    "regenerateCode": "Đổi mã mới",
+    "approve": "Duyệt",
+    "remove": "Xoá khỏi lớp",
+    "attachCourse": "Gắn bộ thẻ",
+    "attachVideo": "Gắn video",
+    "detach": "Gỡ khỏi lớp",
+    "openClass": "Vào lớp",
+    "deleteClass": "Xoá lớp học"
+  },
+  "tabs": {
+    "content": "Học liệu",
+    "members": "Học viên & Tiến độ",
+    "settings": "Cài đặt"
+  },
+  "fields": {
+    "name": "Tên lớp học",
+    "namePlaceholder": "Ví dụ: N3 Tối T2-T4-T6",
+    "description": "Mô tả",
+    "descriptionPlaceholder": "Lịch học hoặc mục tiêu lớp...",
+    "level": "Trình độ",
+    "inviteCode": "Mã mời lớp học",
+    "inviteCodePlaceholder": "Nhập mã 8 ký tự",
+    "inviteEnabled": "Cho phép tham gia bằng mã mời",
+    "requireApproval": "Cần giáo viên duyệt trước khi vào lớp",
+    "inviteMaxUses": "Giới hạn lượt dùng mã mời",
+    "inviteMaxUsesPlaceholder": "Để trống nếu không giới hạn",
+    "inviteExpiresAt": "Thời điểm hết hạn mã mời"
+  },
+  "status": {
+    "active": "Đang học",
+    "pending": "Chờ duyệt",
+    "removed": "Đã xoá",
+    "inviteLocked": "Mã đã khoá",
+    "inviteExpired": "Đã hết hạn",
+    "inviteFull": "Đã đủ lượt"
+  },
+  "roles": {
+    "teacher": "Giáo viên",
+    "ta": "Trợ giảng",
+    "student": "Học viên"
+  },
+  "stats": {
+    "students": "Học viên",
+    "pending": "Chờ duyệt",
+    "courses": "Bộ thẻ",
+    "videos": "Video",
+    "cards": "thẻ",
+    "segments": "câu",
+    "uses": "Lượt dùng"
+  },
+  "table": {
+    "student": "Học viên",
+    "cardsProgress": "Thẻ đã ôn",
+    "mastered": "Thành thạo",
+    "completion": "Hoàn thành",
+    "videos": "Video đã học",
+    "lastActive": "Hoạt động gần nhất",
+    "status": "Trạng thái",
+    "actions": "Thao tác",
+    "never": "Chưa hoạt động"
+  },
+  "empty": {
+    "title": "Chưa có lớp học nào",
+    "description": "Tạo lớp mới hoặc nhập mã mời từ giáo viên để bắt đầu.",
+    "guestTitle": "Đăng nhập để tham gia lớp học",
+    "guestDescription": "Học liệu riêng của lớp chỉ hiển thị cho thành viên đã đăng nhập.",
+    "noContent": "Lớp chưa có học liệu nào.",
+    "allAttached": "Tất cả học liệu đã được gắn vào lớp.",
+    "noMembers": "Chưa có học viên nào.",
+    "pendingNotice": "Yêu cầu tham gia lớp của bạn đang chờ giáo viên duyệt."
+  },
+  "messages": {
+    "created": "Đã tạo lớp học.",
+    "updated": "Đã cập nhật cài đặt lớp học.",
+    "deleted": "Đã xoá lớp học.",
+    "codeRegenerated": "Đã đổi mã mời mới. Mã cũ đã hết hiệu lực.",
+    "linkCopied": "Đã sao chép đường dẫn mời vào lớp.",
+    "codeCopied": "Đã sao chép mã mời.",
+    "memberApproved": "Đã duyệt học viên vào lớp.",
+    "memberRemoved": "Đã xoá học viên khỏi lớp.",
+    "contentUpdated": "Đã cập nhật học liệu lớp học.",
+    "confirmDelete": "Xoá lớp học này? Học viên sẽ mất quyền truy cập học liệu riêng của lớp."
+  },
+  "dateTimePicker": {
+    "placeholder": "Chọn ngày và giờ",
+    "today": "Hôm nay",
+    "clear": "Xoá",
+    "done": "Xong",
+    "time": "Giờ",
+    "hourLabel": "Giờ",
+    "minuteLabel": "Phút",
+    "prevMonth": "Tháng trước",
+    "nextMonth": "Tháng sau",
+    "close": "Đóng",
+    "preset24h": "+24 giờ",
+    "preset7d": "+7 ngày",
+    "preset30d": "+30 ngày",
+    "monthNames": [
+      "Tháng 1,",
+      "Tháng 2,",
+      "Tháng 3,",
+      "Tháng 4,",
+      "Tháng 5,",
+      "Tháng 6,",
+      "Tháng 7,",
+      "Tháng 8,",
+      "Tháng 9,",
+      "Tháng 10,",
+      "Tháng 11,",
+      "Tháng 12,"
+    ],
+    "weekdays": ["T2", "T3", "T4", "T5", "T6", "T7", "CN"]
+  }
+}
