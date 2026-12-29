@@ -20,7 +20,7 @@ import {
 import Modal from '../components/ui/Modal';
 import Card from '../components/ui/Card';
 import Badge from '../components/ui/Badge';
-import Button from '../components/ui/Button';
+import { Button } from '../components/common';
 import Input from '../components/ui/Input';
 import Textarea from '../components/ui/Textarea';
 import SegmentedTabs from '../components/ui/SegmentedTabs';

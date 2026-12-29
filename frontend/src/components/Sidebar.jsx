@@ -16,7 +16,7 @@ import {
 } from '@heroicons/react/24/outline';
 import { useTranslation } from 'react-i18next';
 import Modal from './ui/Modal';
-import Button from './ui/Button';
+import { Button } from './common';
 import LanguageSwitcher from './ui/LanguageSwitcher';
 import { AppLogoSvg } from './ui/SvgIcons';
 import { useAuth } from '../context/useAuth';

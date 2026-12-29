@@ -8,7 +8,7 @@ import {
   PencilSquareIcon,
   TrashIcon,
 } from '@heroicons/react/24/outline';
-import Button from './ui/Button';
+import { Button } from './common';
 import Badge from './ui/Badge';
 import AudioPlayer from './ui/AudioPlayer';
 import Flashcard from './ui/Flashcard';

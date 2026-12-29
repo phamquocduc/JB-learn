@@ -12,7 +12,7 @@ import {
   EllipsisHorizontalIcon,
   HomeIcon,
 } from '@heroicons/react/24/outline';
-import Button from './ui/Button';
+import { Button } from './common';
 import Dropdown from './ui/Dropdown';
 import FilterTriggerButton from './ui/FilterTriggerButton';
 import SegmentedTabs from './ui/SegmentedTabs';

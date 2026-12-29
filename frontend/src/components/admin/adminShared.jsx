@@ -8,7 +8,7 @@ import {
   ExclamationTriangleIcon,
 } from '@heroicons/react/24/outline';
 import Modal from '../ui/Modal';
-import Button from '../ui/Button';
+import { Button } from '../common';
 import Dropdown from '../ui/Dropdown';
 import FilterTriggerButton from '../ui/FilterTriggerButton';
 import { formatNumber } from '../../utils/formatters';

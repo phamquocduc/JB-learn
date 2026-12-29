@@ -6,7 +6,7 @@ import {
   XMarkIcon,
   EllipsisHorizontalIcon,
 } from '@heroicons/react/24/outline';
-import Button from '../components/ui/Button';
+import { Button } from '../components/common';
 import Card from '../components/ui/Card';
 import FilterTriggerButton from '../components/ui/FilterTriggerButton';
 import Skeleton from '../components/ui/Skeleton';

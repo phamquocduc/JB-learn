@@ -7,7 +7,7 @@ import {
   PlusIcon,
 } from '@heroicons/react/24/outline';
 import Modal from '../ui/Modal';
-import Button from '../ui/Button';
+import { Button } from '../common';
 import Input from '../ui/Input';
 import SegmentedTabs from '../ui/SegmentedTabs';
 import PillRadioGroup from '../ui/PillRadioGroup';

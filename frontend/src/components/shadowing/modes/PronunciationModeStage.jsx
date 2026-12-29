@@ -10,7 +10,7 @@ import {
   CheckBadgeIcon,
 } from '@heroicons/react/24/outline';
 import Card from '../../ui/Card';
-import Button from '../../ui/Button';
+import { Button } from '../../common';
 import Badge from '../../ui/Badge';
 import RubyText from '../../ui/RubyText';
 import ReviewRating from '../../ui/ReviewRating';

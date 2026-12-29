@@ -14,7 +14,7 @@ import {
 import Card from '../ui/Card';
 import CommonTable from '../ui/CommonTable';
 import Badge from '../ui/Badge';
-import Button from '../ui/Button';
+import { Button } from '../common';
 import Dropdown from '../ui/Dropdown';
 import Skeleton from '../ui/Skeleton';
 import EmptyState from '../ui/EmptyState';
