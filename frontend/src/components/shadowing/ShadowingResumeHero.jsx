@@ -8,7 +8,7 @@ import {
 } from '@heroicons/react/24/outline';
 import Card from '../ui/Card';
 import Badge from '../ui/Badge';
-import Button from '../ui/Button';
+import { Button } from '../common';
 import { getLastShadowingSession } from '../../services/shadowingProgress';
 import { formatNumber } from '../../utils/formatters';
 

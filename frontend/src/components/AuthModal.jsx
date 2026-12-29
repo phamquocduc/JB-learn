@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { EyeIcon, EyeSlashIcon } from '@heroicons/react/24/outline';
 import { useTranslation } from 'react-i18next';
-import Button from './ui/Button';
+import { Button } from './common';
 import Checkbox from './ui/Checkbox';
 import {
   AuthBrandPanel,

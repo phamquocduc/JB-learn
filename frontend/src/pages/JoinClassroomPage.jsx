@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import Button from '../components/ui/Button';
+import { Button } from '../components/common';
 import Card from '../components/ui/Card';
 import { useAuth } from '../context/useAuth';
 import { joinClassroomByCode } from '../services/classroomApi';

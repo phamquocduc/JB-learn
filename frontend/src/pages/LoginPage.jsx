@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Link, Navigate, useNavigate, useLocation } from 'react-router-dom';
 import { EyeIcon, EyeSlashIcon } from '@heroicons/react/24/outline';
 import { useTranslation } from 'react-i18next';
-import Button from '../components/ui/Button';
+import { Button } from '../components/common';
 import Checkbox from '../components/ui/Checkbox';
 import {
   AuthBrandPanel,

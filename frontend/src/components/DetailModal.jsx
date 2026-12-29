@@ -5,7 +5,7 @@ import {
   TrashIcon,
 } from '@heroicons/react/24/outline';
 import Modal from './ui/Modal';
-import Button from './ui/Button';
+import { Button } from './common';
 import Badge from './ui/Badge';
 import RubyText from './ui/RubyText';
 import AudioPlayer from './ui/AudioPlayer';

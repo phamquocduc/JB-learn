@@ -9,7 +9,7 @@ import {
 } from '@heroicons/react/24/outline';
 import Card from '../ui/Card';
 import Badge from '../ui/Badge';
-import Button from '../ui/Button';
+import { Button } from '../common';
 import SegmentedTabs from '../ui/SegmentedTabs';
 import SeasonalHeroEffect from '../ui/SeasonalHeroEffect';
 import Skeleton from '../ui/Skeleton';

@@ -6,7 +6,7 @@ import {
   ArrowRightIcon,
 } from '@heroicons/react/24/outline';
 import Badge from './Badge';
-import Button from './Button';
+import { Button } from '../common';
 
 const EXAM_TITLE_REGEX = /mondai|đề thi|luyện thi|shinkanzen|exam|jlpt test/i;
 const TOPIC_TITLE_REGEX = /tượng thanh|chuyên đề|onomatopoeia|đồng nghĩa|synonym/i;

@@ -12,7 +12,7 @@ import TableView from '../components/TableView';
 import DetailModal from '../components/DetailModal';
 import CardFormModal from '../components/CardFormModal';
 import Card from '../components/ui/Card';
-import Button from '../components/ui/Button';
+import { Button } from '../components/common';
 import Skeleton from '../components/ui/Skeleton';
 import EmptyState from '../components/ui/EmptyState';
 import { useAuth } from '../context/useAuth';

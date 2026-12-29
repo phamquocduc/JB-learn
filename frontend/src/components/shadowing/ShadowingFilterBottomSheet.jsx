@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { XMarkIcon } from '@heroicons/react/24/outline';
-import Button from '../ui/Button';
+import { Button } from '../common';
 
 const TOPIC_OPTIONS = [
   { value: '', labelKey: 'shadowing:topics.allTopics' },

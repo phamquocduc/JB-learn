@@ -2,7 +2,7 @@ import React from 'react';
 import { BookOpenIcon } from '@heroicons/react/24/outline';
 import { useTranslation } from 'react-i18next';
 import Card from './Card';
-import Button from './Button';
+import { Button } from '../common';
 
 export default function EmptyState({
   icon: Icon = BookOpenIcon,

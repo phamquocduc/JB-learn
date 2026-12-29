@@ -10,7 +10,7 @@ import {
   TrophyIcon,
 } from '@heroicons/react/24/outline';
 import Card from '../../ui/Card';
-import Button from '../../ui/Button';
+import { Button } from '../../common';
 import Badge from '../../ui/Badge';
 import AnswerOption from '../../ui/AnswerOption';
 import { formatNumber } from '../../../utils/formatters';

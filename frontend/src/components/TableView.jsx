@@ -12,7 +12,7 @@ import {
 } from '@heroicons/react/24/outline';
 import CommonTable from './ui/CommonTable';
 import Card from './ui/Card';
-import Button from './ui/Button';
+import { Button } from './common';
 import Badge from './ui/Badge';
 import Checkbox from './ui/Checkbox';
 import RubyText from './ui/RubyText';

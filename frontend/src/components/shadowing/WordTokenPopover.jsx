@@ -6,7 +6,7 @@ import {
   XMarkIcon,
   CheckCircleIcon,
 } from '@heroicons/react/24/outline';
-import Button from '../ui/Button';
+import { Button } from '../common';
 import Badge from '../ui/Badge';
 import RubyText from '../ui/RubyText';
 import { useAuth } from '../../context/useAuth';

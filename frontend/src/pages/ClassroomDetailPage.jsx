@@ -8,7 +8,6 @@ import {
   PlusIcon,
 } from '@heroicons/react/24/outline';
 import { useTranslation } from 'react-i18next';
-import Button from '../components/ui/Button';
 import Card from '../components/ui/Card';
 import Badge from '../components/ui/Badge';
 import CommonTable from '../components/ui/CommonTable';
@@ -19,7 +18,7 @@ import Textarea from '../components/ui/Textarea';
 import Checkbox from '../components/ui/Checkbox';
 import Modal from '../components/ui/Modal';
 import ProgressBar from '../components/ui/ProgressBar';
-import { DateTimePicker } from '../components/common';
+import { Button, DateTimePicker } from '../components/common';
 import { useToast } from '../context/useToast';
 import { fetchCourses } from '../services/api';
 import { fetchShadowingVideos } from '../services/shadowingApi';
