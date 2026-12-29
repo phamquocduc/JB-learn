@@ -92,6 +92,7 @@ jobs:
           script_stop: true
           script: |
             cd /var/www/jb_learn
+            git checkout -- frontend/package-lock.json
             git pull origin master
             source .venv/bin/activate
             pip install -r requirements.txt
@@ -100,7 +101,7 @@ jobs:
             python backend/manage.py collectstatic --noinput
             systemctl restart jb_backend
             cd frontend
-            npm install
+            npm ci
             npm run build
             systemctl reload nginx
             echo "CI/CD Deploy to VPS success!"
