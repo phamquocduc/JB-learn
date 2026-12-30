@@ -77,6 +77,8 @@
   "flashcard": {
     "counter": "Thẻ {{current}} / {{total}}",
     "sessionProgress": "Tiến độ phiên học",
+    "furigana": "Furigana",
+    "furiganaAria": "Bật hoặc tắt hiển thị Furigana",
     "reveal": "Lật thẻ",
     "hide": "Xem mặt trước",
     "flipHint": "Nhấn Space hoặc nút để lật xem nghĩa",
@@ -493,7 +495,6 @@
       "currentTag": "{{level}} hiện tại",
       "exploreLevel": "Xem lộ trình",
       "starterSubtitle": "Làm quen cơ bản",
-      "pageSubtitle": "Hành trình chinh phục tiếng Nhật từ nhập môn đến cao cấp.",
       "heroGreetingJp": "日本語を学ぼう。",
       "seasonGreetings": {
         "spring": "春が来た。日本語を学ぼう。",

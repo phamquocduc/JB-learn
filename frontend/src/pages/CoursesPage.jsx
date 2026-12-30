@@ -936,15 +936,10 @@ export default function CoursesPage() {
       ) : (
         <div className="flex flex-col gap-5">
           {/* 1. Page Header Bar */}
-          <div className="flex items-start sm:items-center justify-between gap-3 flex-wrap">
-            <div className="min-w-0">
-              <h1 className="text-lg sm:text-xl font-bold text-slate-900 tracking-tight">
-                {t('study:courses.roadmap.pageTitle')}
-              </h1>
-              <p className="text-xs sm:text-sm text-slate-600 mt-0.5">
-                {t('study:courses.roadmap.pageSubtitle')}
-              </p>
-            </div>
+          <div className="flex items-center justify-between gap-3 flex-wrap">
+            <h1 className="text-lg sm:text-xl font-bold text-slate-900 tracking-tight min-w-0">
+              {t('study:courses.roadmap.pageTitle')}
+            </h1>
 
             <div className="flex items-center gap-2 shrink-0">
               {canViewCards && (

@@ -30,6 +30,7 @@
     "exercise": "Bài tập"
   },
   "library": {
+    "title": "Luyện Shadowing",
     "blockedRoleTitle": "Phân hệ không khả dụng với vai trò hiện tại",
     "blockedMaintenanceTitle": "Luyện Shadowing đang tạm ngưng",
     "blockedRoleDesc": "Tài khoản của bạn hiện chưa được cấp quyền truy cập phân hệ Luyện Shadowing.",
@@ -37,7 +38,7 @@
     "loadError": "Không thể tải danh sách video Shadowing.",
     "stats": {
       "videos": "Video",
-      "practicedSegments": "Câu đã luyện",
+      "practicedSegments": "Đã luyện",
       "completion": "Hoàn thành"
     },
     "filters": {
@@ -66,10 +67,13 @@
     "segmentStatus": "Đoạn số {{num}} · {{status}}",
     "inProgress": "Đang học dở",
     "ready": "Sẵn sàng luyện tập",
+    "practicedLines": "{{studied}} / {{total}} câu đã luyện",
     "resumeCta": "Tiếp tục Shadowing"
   },
   "videoCard": {
     "segmentsCount": "{{count}} câu",
+    "progressText": "{{studied}} / {{total}} câu",
+    "percentPracticed": "{{percent}}% đã luyện",
     "notPracticed": "Chưa luyện",
     "progressAria": "Hoàn thành {{percent}}%"
   },

@@ -4,9 +4,10 @@ import { useTranslation } from 'react-i18next';
 import {
   MagnifyingGlassIcon,
   XMarkIcon,
+  PlusIcon,
   EllipsisHorizontalIcon,
 } from '@heroicons/react/24/outline';
-import { Button } from '../components/common';
+import { Button, PillRadioGroup, Select } from '../components/common';
 import Card from '../components/ui/Card';
 import FilterTriggerButton from '../components/ui/FilterTriggerButton';
 import Skeleton from '../components/ui/Skeleton';
@@ -18,8 +19,11 @@ import AddVideoModal from '../components/shadowing/AddVideoModal';
 import { useAuth } from '../context/useAuth';
 import { useSystemConfig } from '../context/useSystemConfig';
 import { fetchShadowingVideos } from '../services/shadowingApi';
-import { getShadowingStatusMap } from '../services/shadowingProgress';
-import { formatNumber } from '../utils/formatters';
+import {
+  getShadowingStatusMap,
+  getLastShadowingSession,
+} from '../services/shadowingProgress';
+import { JLPT_LEVELS } from '../constants/cards';
 
 const TOPIC_TABS = [
   { value: '', labelKey: 'shadowing:topics.all' },
@@ -28,15 +32,6 @@ const TOPIC_TABS = [
   { value: 'business', labelKey: 'shadowing:topics.business' },
   { value: 'news', labelKey: 'shadowing:topics.news' },
   { value: 'culture', labelKey: 'shadowing:topics.culture' },
-];
-
-const LEVEL_TABS = [
-  { value: '', labelKey: 'shadowing:levels.all' },
-  { value: 'N5', label: 'N5' },
-  { value: 'N4', label: 'N4' },
-  { value: 'N3', label: 'N3' },
-  { value: 'N2', label: 'N2' },
-  { value: 'N1', label: 'N1' },
 ];
 
 const SOURCE_LABEL_KEYS = {
@@ -93,8 +88,8 @@ export default function ShadowingLibraryPage() {
   const [isBottomSheetOpen, setIsBottomSheetOpen] = useState(false);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
 
-  // Study progress map
   const statusMap = useMemo(() => getShadowingStatusMap(user), [user]);
+  const lastSession = useMemo(() => getLastShadowingSession(user), [user]);
 
   useEffect(() => {
     document.title = t('shadowing:pageTitles.library');
@@ -152,12 +147,54 @@ export default function ShadowingLibraryPage() {
   const totalVideos = videos.length;
   const totalStudiedSegments = Object.keys(statusMap).length;
   const totalSegmentsAcrossVideos = useMemo(() => {
-    return videos.reduce((acc, v) => acc + (v.total_segments || v.segments?.length || 0), 0);
+    return videos.reduce(
+      (acc, v) => acc + (v.total_segments || v.segments?.length || 0),
+      0
+    );
   }, [videos]);
   const overallCompletionRate =
     totalSegmentsAcrossVideos > 0
-      ? Math.min(100, Math.round((totalStudiedSegments / totalSegmentsAcrossVideos) * 100))
+      ? Math.min(
+          100,
+          Math.round((totalStudiedSegments / totalSegmentsAcrossVideos) * 100)
+        )
       : 0;
+
+  const activeHeroVideo = useMemo(() => {
+    if (lastSession?.videoId) {
+      const matched = videos.find(
+        (v) => String(v.id) === String(lastSession.videoId)
+      );
+      if (matched) return matched;
+    }
+    return videos[0] || null;
+  }, [lastSession, videos]);
+
+  const activeHeroStudiedCount = useMemo(() => {
+    if (!activeHeroVideo) return 0;
+    if (Array.isArray(activeHeroVideo.segments)) {
+      return activeHeroVideo.segments.filter((s, idx) =>
+        Boolean(statusMap[String(s.id ?? idx)])
+      ).length;
+    }
+    return activeHeroVideo.studied_segments_count || 0;
+  }, [activeHeroVideo, statusMap]);
+
+  const topicPillOptions = useMemo(
+    () => TOPIC_TABS.map((tab) => ({ value: tab.value, label: t(tab.labelKey) })),
+    [t]
+  );
+
+  const levelSelectOptions = useMemo(
+    () => [
+      {
+        value: '',
+        label: `${t('shadowing:library.filters.levelLabel')} ${t('shadowing:levels.all')}`,
+      },
+      ...JLPT_LEVELS.map((lvl) => ({ value: lvl, label: lvl })),
+    ],
+    [t]
+  );
 
   const handleApplyMobileFilters = ({ topic, level, mediaSource }) => {
     setSelectedTopic(topic);
@@ -233,103 +270,114 @@ export default function ShadowingLibraryPage() {
         <Skeleton variant="shadowing" count={6} />
       ) : (
         <>
-          {/* 1. Resume Hero Card */}
+          {/* 1. Page Header Row */}
+          <header className="flex items-center justify-between gap-3">
+            <h1 className="text-base sm:text-xl font-bold text-slate-900 tracking-tight min-w-0 truncate">
+              {t('shadowing:library.title')}
+            </h1>
+
+            <div className="flex items-center gap-2 shrink-0">
+              {canAddVideo && (
+                <Button
+                  variant="primary"
+                  size="sm"
+                  onClick={handleOpenAddVideo}
+                  aria-label={t('shadowing:hero.addAria')}
+                  className="sm:h-9 sm:px-4"
+                >
+                  <PlusIcon className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <span className="sm:hidden">{t('shadowing:hero.addShort')}</span>
+                  <span className="hidden sm:inline">{t('shadowing:hero.addFull')}</span>
+                </Button>
+              )}
+
+              {openSidebar && (
+                <button
+                  type="button"
+                  onClick={openSidebar}
+                  aria-label={t('common:nav.openMenu')}
+                  className="lg:hidden w-8 h-8 sm:w-9 sm:h-9 rounded-control border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 inline-flex items-center justify-center cursor-pointer transition-colors duration-150"
+                >
+                  <EllipsisHorizontalIcon className="w-5 h-5" aria-hidden="true" />
+                </button>
+              )}
+            </div>
+          </header>
+
+          {/* 2. Unified Resume Hero Card + Embedded KPI Tiles */}
           <ShadowingResumeHero
             currentUser={user}
-            fallbackVideo={videos[0] || null}
+            fallbackVideo={activeHeroVideo}
+            activeVideoStudiedCount={activeHeroStudiedCount}
+            totalVideos={totalVideos}
+            totalPracticed={totalStudiedSegments}
+            completionRate={overallCompletionRate}
             onOpenAddVideo={canAddVideo ? handleOpenAddVideo : undefined}
-            onOpenSidebar={openSidebar}
           />
 
-          {/* 2. Three-Column Metric Stats Bar (synchronized with CoursesPage) */}
-          <div className="grid grid-cols-3 gap-3 sm:gap-4">
-            <Card className="p-3.5 sm:p-4 flex flex-col gap-1 min-w-0">
-              <span className="text-xs font-medium text-slate-500 truncate">
-                {t('shadowing:library.stats.videos')}
-              </span>
-              <span className="text-xl sm:text-2xl font-semibold text-slate-900 leading-tight tabular-nums">
-                {formatNumber(totalVideos)}
-              </span>
-            </Card>
-
-            <Card className="p-3.5 sm:p-4 flex flex-col gap-1 min-w-0">
-              <span className="text-xs font-medium text-slate-500 truncate">
-                {t('shadowing:library.stats.practicedSegments')}
-              </span>
-              <span className="text-xl sm:text-2xl font-semibold text-slate-900 leading-tight tabular-nums">
-                {formatNumber(totalStudiedSegments)}
-              </span>
-            </Card>
-
-            <Card className="p-3.5 sm:p-4 flex flex-col gap-1 min-w-0">
-              <span className="text-xs font-medium text-slate-500 truncate">
-                {t('shadowing:library.stats.completion')}
-              </span>
-              <span className="text-xl sm:text-2xl font-semibold text-slate-900 leading-tight tabular-nums">
-                {overallCompletionRate}%
-              </span>
-            </Card>
-          </div>
-
-          {/* 3. Filter Toolbar */}
-          <div className="flex flex-col gap-2.5">
-            {/* Row 1: Desktop Topic Tabs + Mobile/Desktop Search + Mobile Filter Trigger */}
-            <div className="flex items-center justify-between gap-2 sm:gap-3">
-              {/* Desktop Topic filter tabs */}
-              <div className="hidden sm:flex items-center gap-1.5 overflow-x-auto py-0.5 min-w-0">
-                <span className="text-xs font-medium text-slate-500 mr-1 shrink-0">
+          {/* 3. Single-Row Compact Filter Card */}
+          <Card className="p-2.5 sm:p-3 flex flex-col gap-2 border-slate-200/60 shadow-[0_1px_4px_rgba(15,23,42,0.03)]">
+            <div className="flex items-center justify-between gap-2 sm:gap-3 flex-wrap lg:flex-nowrap">
+              <div className="hidden sm:flex items-center gap-2 min-w-0 flex-1">
+                <span className="text-xs font-medium text-slate-400 shrink-0">
                   {t('shadowing:library.filters.topicLabel')}
                 </span>
-                {TOPIC_TABS.map((tab) => (
-                  <button
-                    key={tab.value}
-                    type="button"
-                    onClick={() => setSelectedTopic(tab.value)}
-                    className={`h-8 px-3 rounded-control text-xs font-medium border transition-colors cursor-pointer shrink-0 ${
-                      selectedTopic === tab.value
-                        ? 'bg-sky-700 text-white border-sky-700'
-                        : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300 hover:bg-slate-50'
-                    }`}
-                  >
-                    {t(tab.labelKey)}
-                  </button>
-                ))}
+                <PillRadioGroup
+                  size="sm"
+                  ariaLabel={t('shadowing:library.filters.topicLabel')}
+                  options={topicPillOptions}
+                  value={selectedTopic}
+                  onChange={setSelectedTopic}
+                />
               </div>
 
-              {/* Search Box (flex-1 on mobile, fixed width on desktop) */}
-              <div className="relative flex-1 sm:flex-none sm:w-64 min-w-0">
-                <MagnifyingGlassIcon
-                  className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
-                  aria-hidden="true"
-                />
-                <input
-                  type="search"
-                  aria-label={t('shadowing:library.filters.searchAria')}
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder={t('shadowing:library.filters.searchPlaceholder')}
-                  className="w-full h-9 pl-9 pr-8 py-1.5 rounded-control border border-slate-200 bg-white hover:border-slate-300 text-sm text-slate-900 placeholder:text-slate-400 transition-colors duration-150 focus:border-sky-700 focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-sky-700"
-                />
-                {searchQuery && (
-                  <button
-                    type="button"
-                    onClick={() => setSearchQuery('')}
-                    aria-label={t('shadowing:library.filters.clearSearchAria')}
-                    className="absolute right-1.5 top-1/2 -translate-y-1/2 w-6 h-6 inline-flex items-center justify-center rounded-control hover:bg-slate-100 text-slate-500 hover:text-slate-700 cursor-pointer transition-colors duration-150"
-                  >
-                    <XMarkIcon className="w-4 h-4" aria-hidden="true" />
-                  </button>
-                )}
-              </div>
+              <div className="flex items-center gap-2 w-full sm:w-auto shrink-0">
+                <div className="hidden sm:block w-[124px] shrink-0">
+                  <Select
+                    size="sm"
+                    placement="bottom-end"
+                    mobileSheet={false}
+                    ariaLabel={t('shadowing:library.filters.levelLabel')}
+                    options={levelSelectOptions}
+                    value={selectedLevel}
+                    onChange={setSelectedLevel}
+                    className="!h-9 !rounded-full !px-3 text-xs"
+                  />
+                </div>
 
-              {/* Mobile Filter Bottom Sheet Trigger */}
-              <FilterTriggerButton
-                label={t('shadowing:library.filters.filterAria')}
-                isOpen={isBottomSheetOpen}
-                activeCount={activeFilterChips.length}
-                onClick={() => setIsBottomSheetOpen(true)}
-                className="sm:hidden h-9"
-              />
+                <div className="relative flex-1 sm:flex-none sm:w-52 md:w-56 min-w-0">
+                  <MagnifyingGlassIcon
+                    className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                    aria-hidden="true"
+                  />
+                  <input
+                    type="search"
+                    aria-label={t('shadowing:library.filters.searchAria')}
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder={t('shadowing:library.filters.searchPlaceholder')}
+                    className="w-full h-9 pl-9 pr-8 py-1.5 rounded-control border border-slate-200 bg-white hover:border-slate-300 text-sm text-slate-900 placeholder:text-slate-400 transition-colors duration-150 focus:border-sky-700 focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-sky-700"
+                  />
+                  {searchQuery && (
+                    <button
+                      type="button"
+                      onClick={() => setSearchQuery('')}
+                      aria-label={t('shadowing:library.filters.clearSearchAria')}
+                      className="absolute right-1.5 top-1/2 -translate-y-1/2 w-6 h-6 inline-flex items-center justify-center rounded-control hover:bg-slate-100 text-slate-500 hover:text-slate-700 cursor-pointer transition-colors duration-150"
+                    >
+                      <XMarkIcon className="w-4 h-4" aria-hidden="true" />
+                    </button>
+                  )}
+                </div>
+
+                <FilterTriggerButton
+                  label={t('shadowing:library.filters.filterAria')}
+                  isOpen={isBottomSheetOpen}
+                  activeCount={activeFilterChips.length}
+                  onClick={() => setIsBottomSheetOpen(true)}
+                  className="sm:hidden h-9"
+                />
+              </div>
             </div>
 
             {/* Mobile Active Filter Chips */}
@@ -338,7 +386,7 @@ export default function ShadowingLibraryPage() {
                 {activeFilterChips.map((chip) => (
                   <span
                     key={chip.key}
-                    className="inline-flex items-center gap-1 h-6 pl-2 pr-1 rounded-control bg-sky-50 border border-sky-200 text-sky-800 text-xs font-medium"
+                    className="inline-flex items-center gap-1 h-6 pl-2 pr-1 rounded-full bg-sky-50 border border-sky-200 text-sky-800 text-xs font-medium"
                   >
                     <span>{chip.label}</span>
                     <button
@@ -347,43 +395,28 @@ export default function ShadowingLibraryPage() {
                       aria-label={t('shadowing:library.filters.removeFilterAria', {
                         label: chip.label,
                       })}
-                      className="w-4 h-4 rounded-badge hover:bg-sky-100 inline-flex items-center justify-center text-sky-800 cursor-pointer"
+                      className="w-4 h-4 rounded-full hover:bg-sky-100 inline-flex items-center justify-center text-sky-800 cursor-pointer"
                     >
-                      <XMarkIcon className="w-3 h-3" aria-hidden="true" />
+                      <XMarkIcon className="w-4 h-4" aria-hidden="true" />
                     </button>
                   </span>
                 ))}
                 <button
                   type="button"
-                  onClick={() => handleApplyMobileFilters({ topic: '', level: '', mediaSource: '' })}
+                  onClick={() =>
+                    handleApplyMobileFilters({
+                      topic: '',
+                      level: '',
+                      mediaSource: '',
+                    })
+                  }
                   className="text-xs font-medium text-slate-600 hover:text-slate-900 px-1.5 py-0.5 cursor-pointer"
                 >
                   {t('shadowing:library.filters.clearAll')}
                 </button>
               </div>
             )}
-
-            {/* Desktop Filter Row 2: Level Tabs */}
-            <div className="hidden sm:flex items-center gap-1.5 overflow-x-auto py-0.5">
-              <span className="text-xs font-medium text-slate-500 mr-1 shrink-0">
-                {t('shadowing:library.filters.levelLabel')}
-              </span>
-              {LEVEL_TABS.map((lvl) => (
-                <button
-                  key={lvl.value}
-                  type="button"
-                  onClick={() => setSelectedLevel(lvl.value)}
-                  className={`h-7 px-3 rounded-control text-xs font-medium border transition-colors cursor-pointer shrink-0 ${
-                    selectedLevel === lvl.value
-                      ? 'bg-sky-700 text-white border-sky-700'
-                      : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300 hover:bg-slate-50'
-                  }`}
-                >
-                  {lvl.labelKey ? t(lvl.labelKey) : lvl.label}
-                </button>
-              ))}
-            </div>
-          </div>
+          </Card>
 
           {/* 4. Main Video Card Grid / Empty State */}
           {error ? (
@@ -408,10 +441,12 @@ export default function ShadowingLibraryPage() {
               onAction={canAddVideo ? handleOpenAddVideo : undefined}
             />
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
               {videos.map((video) => {
                 const studiedCount = Array.isArray(video.segments)
-                  ? video.segments.filter((s, idx) => Boolean(statusMap[String(s.id ?? idx)])).length
+                  ? video.segments.filter((s, idx) =>
+                      Boolean(statusMap[String(s.id ?? idx)])
+                    ).length
                   : video.studied_segments_count || 0;
                 return (
                   <ShadowingVideoCard
@@ -426,7 +461,7 @@ export default function ShadowingLibraryPage() {
         </>
       )}
 
-      {/* 6. Mobile Filter Bottom Sheet (< 640px) */}
+      {/* 5. Mobile Filter Bottom Sheet (< 640px) */}
       {isBottomSheetOpen && (
         <ShadowingFilterBottomSheet
           isOpen={isBottomSheetOpen}
@@ -440,7 +475,7 @@ export default function ShadowingLibraryPage() {
         />
       )}
 
-      {/* 7. Add Video Modal */}
+      {/* 6. Add Video Modal */}
       <AddVideoModal
         isOpen={isAddModalOpen}
         onClose={() => setIsAddModalOpen(false)}

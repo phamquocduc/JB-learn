@@ -35,7 +35,7 @@ export default function ReviewRating({
     return (
       <div
         onClick={(e) => e.stopPropagation()}
-        className={`flex items-center justify-center gap-2 flex-wrap pt-2.5 border-t border-slate-200 ${className}`}
+        className={`flex items-center justify-center gap-1.5 flex-wrap pt-2 border-t border-slate-200 ${className}`}
       >
         {STUDY_STATUSES.map((item) => {
           const isSelected = currentStatus === item.value;
@@ -49,7 +49,7 @@ export default function ReviewRating({
               size="badge"
               onClick={() => onRate?.(isSelected ? 'unseen' : item.value)}
               aria-pressed={isSelected}
-              className={isSelected ? activeCls : ''}
+              className={`!h-7 !px-2.5 !text-[11px] ${isSelected ? activeCls : ''}`}
             >
               {t(STATUS_I18N_KEY[item.value] || item.label)}
             </Button>
@@ -62,7 +62,7 @@ export default function ReviewRating({
   return (
     <div
       onClick={(e) => e.stopPropagation()}
-      className={`flex items-center justify-center gap-2 flex-wrap pt-2.5 border-t border-slate-200 ${className}`}
+      className={`flex items-center justify-center gap-1.5 flex-wrap pt-2 border-t border-slate-200 ${className}`}
     >
       {ankiRatings.map((item) => {
         const hasLastRating = Number(srsState?.last_rating) > 0;
@@ -83,12 +83,12 @@ export default function ReviewRating({
             aria-label={
               intervalText ? `${item.label} (${intervalText})` : item.label
             }
-            className={`gap-1.5 ${isSelected ? activeCls : ''}`}
+            className={`!h-7 !px-2.5 !text-[11px] !gap-1 ${isSelected ? activeCls : ''}`}
           >
             <span>{item.label}</span>
             {intervalText && (
               <span
-                className={`text-[11px] font-medium px-2 py-0.5 rounded-full tabular-nums ${
+                className={`text-[10px] font-medium px-1.5 py-0.5 leading-none rounded-full tabular-nums ${
                   isSelected
                     ? 'bg-black/10 text-current'
                     : 'bg-slate-100 text-slate-600'

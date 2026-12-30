@@ -77,6 +77,8 @@
   "flashcard": {
     "counter": "Card {{current}} / {{total}}",
     "sessionProgress": "Session progress",
+    "furigana": "Furigana",
+    "furiganaAria": "Toggle Furigana reading",
     "reveal": "Flip card",
     "hide": "Show front",
     "flipHint": "Press Space or tap to reveal answer",
@@ -496,7 +498,6 @@
       "currentTag": "{{level}} current",
       "exploreLevel": "Explore level",
       "starterSubtitle": "Getting started",
-      "pageSubtitle": "Your Japanese learning journey, from beginner to advanced.",
       "heroGreetingJp": "日本語を学ぼう。",
       "seasonGreetings": {
         "spring": "春が来た。日本語を学ぼう。",

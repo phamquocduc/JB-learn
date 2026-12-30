@@ -30,6 +30,7 @@
     "exercise": "Exercises"
   },
   "library": {
+    "title": "Shadowing Practice",
     "blockedRoleTitle": "Module unavailable for current role",
     "blockedMaintenanceTitle": "Shadowing Practice is paused",
     "blockedRoleDesc": "Your account does not currently have permission to access the Shadowing Practice module.",
@@ -37,7 +38,7 @@
     "loadError": "Could not load Shadowing videos.",
     "stats": {
       "videos": "Videos",
-      "practicedSegments": "Practiced Lines",
+      "practicedSegments": "Practiced",
       "completion": "Completed"
     },
     "filters": {
@@ -66,10 +67,13 @@
     "segmentStatus": "Segment {{num}} · {{status}}",
     "inProgress": "In progress",
     "ready": "Ready to practice",
+    "practicedLines": "{{studied}} / {{total}} lines practiced",
     "resumeCta": "Continue Shadowing"
   },
   "videoCard": {
     "segmentsCount": "{{count}} lines",
+    "progressText": "{{studied}} / {{total}} lines",
+    "percentPracticed": "{{percent}}% practiced",
     "notPracticed": "Not practiced",
     "progressAria": "{{percent}}% completed"
   },

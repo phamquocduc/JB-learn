@@ -131,6 +131,20 @@ export default function PracticeView({
   );
   const statusTheme = getCardStatusTheme(displayStatus, isCurrentDue);
   const examples = parseExamples(currentCard.examples);
+  const normalizeText = (val) =>
+    String(val || '').trim().replace(/\s+/g, ' ').toLowerCase();
+  const normConjugation = normalizeText(currentCard.conjugation);
+  const normNotes = normalizeText(currentCard.usage_notes);
+  const showConjugation =
+    Boolean(normConjugation) &&
+    (isAnswered || currentCard.card_type !== 'vocabulary') &&
+    !(
+      normNotes &&
+      normNotes !== normConjugation &&
+      normNotes.includes(normConjugation)
+    );
+  const showUsageNotes =
+    Boolean(normNotes) && !(showConjugation && normNotes === normConjugation);
   const progressPct = Math.min(
     100,
     Math.round(((activeIndex + 1) / Math.max(cards.length, 1)) * 100)
@@ -177,11 +191,11 @@ export default function PracticeView({
         </div>
 
         <Card
-          className={`flex-1 min-h-[524px] sm:flex-none sm:min-h-0 overflow-hidden p-0 flex flex-col bg-white ${statusTheme.border} transition-colors duration-150`}
+          className={`flex-1 min-h-[524px] sm:flex-none sm:min-h-0 sm:max-h-[calc(100dvh-250px)] overflow-hidden p-0 flex flex-col bg-white ${statusTheme.border} transition-colors duration-150`}
         >
           {/* Status-Themed Card Header */}
           <div
-            className={`px-4 py-2.5 sm:px-5 sm:py-3 border-b ${statusTheme.headerBg} ${statusTheme.headerBorder} flex items-center justify-between gap-2 flex-wrap`}
+            className={`px-4 py-2.5 sm:px-5 sm:py-3 border-b ${statusTheme.headerBg} ${statusTheme.headerBorder} flex items-center justify-between gap-2 flex-wrap shrink-0`}
           >
             <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
               <Badge variant="lesson">
@@ -210,9 +224,9 @@ export default function PracticeView({
             </div>
           </div>
 
-          <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between gap-4">
+          <div className="p-4 sm:p-5 flex-1 min-h-0 overflow-y-auto flex flex-col gap-3.5 sm:gap-4">
             {/* Prompt & Listening Section */}
-            <div className="bg-slate-50 border border-slate-200 rounded-surface p-4 sm:p-5 flex flex-col items-center text-center gap-2.5 sm:gap-3.5">
+            <div className="bg-slate-50 border border-slate-200 rounded-surface p-3.5 sm:p-4 flex flex-col items-center text-center gap-2 sm:gap-3 shrink-0">
               <span className="text-xs font-medium text-slate-500">
                 {isKanjiCard ? t('study:practice.kanjiPrompt') : t('study:practice.audioPrompt')}
               </span>
@@ -225,19 +239,18 @@ export default function PracticeView({
                   <div className="text-2xl sm:text-3xl font-bold text-slate-900">
                     <RubyText text={frontText} reading={reading} />
                   </div>
-                  {currentCard.conjugation &&
-                    (isAnswered || currentCard.card_type !== 'vocabulary') && (
-                      <div className="text-sm text-sky-800 font-medium font-jp">
-                        {currentCard.conjugation}
-                      </div>
-                    )}
+                  {showConjugation && (
+                    <div className="text-sm text-sky-800 font-medium font-jp">
+                      {currentCard.conjugation}
+                    </div>
+                  )}
                   <AudioPlayer text={frontText} />
                 </>
               )}
             </div>
 
             {/* Options */}
-            <div className="flex flex-col gap-2">
+            <div className="flex flex-col gap-2 shrink-0">
               {options.map((opt, idx) => {
                 let optState = 'idle';
                 if (isAnswered) {
@@ -260,15 +273,11 @@ export default function PracticeView({
               })}
             </div>
 
-            {/* Explanation & Review Rating after answering */}
-            {isAnswered && (
-              <div
-                className={`flex flex-col gap-3.5 ${
-                  currentCard.usage_notes || examples.length > 0 ? 'pt-3.5 border-t border-slate-200' : ''
-                }`}
-              >
-                {currentCard.usage_notes && (
-                  <div className="bg-sky-50 border border-sky-200 rounded-surface p-3.5 text-sm text-slate-800">
+            {/* Explanation after answering */}
+            {isAnswered && (showUsageNotes || examples.length > 0) && (
+              <div className="flex flex-col gap-3 pt-3 border-t border-slate-200 shrink-0">
+                {showUsageNotes && (
+                  <div className="bg-sky-50 border border-sky-200 rounded-surface p-3 text-sm text-slate-800">
                     <span className="block text-xs font-medium text-sky-800 mb-1">
                       {t('study:practice.usageNotesHeading')}
                     </span>
@@ -277,23 +286,27 @@ export default function PracticeView({
                 )}
 
                 {examples.length > 0 && (
-                  <div className="flex flex-col gap-2">
+                  <div className="flex flex-col gap-1.5">
                     <span className="text-xs font-medium text-slate-500">
                       {t('study:practice.examplesHeading')}
                     </span>
                     <GrammarExample example={examples[0]} index={0} />
                   </div>
                 )}
-
-                <ReviewRating
-                  currentStatus={currentStatus}
-                  srsState={currentSrs}
-                  showIntervals
-                  onRate={handleRate}
-                />
               </div>
             )}
           </div>
+
+          {isAnswered && (
+            <div className="px-4 pb-3 sm:px-5 sm:pb-4 shrink-0 bg-white">
+              <ReviewRating
+                currentStatus={currentStatus}
+                srsState={currentSrs}
+                showIntervals
+                onRate={handleRate}
+              />
+            </div>
+          )}
         </Card>
       </div>
 
