@@ -8,20 +8,20 @@ import {
   PencilSquareIcon,
   TrashIcon,
 } from '@heroicons/react/24/outline';
-import { Button } from './common';
-import Badge from './ui/Badge';
+import { Button, Toggle } from './common';
 import AudioPlayer from './ui/AudioPlayer';
 import Flashcard from './ui/Flashcard';
 import ReviewRating from './ui/ReviewRating';
 import EmptyState from './ui/EmptyState';
 import {
-  getStudyStatusLabel,
   getEffectiveCardStatus,
   getCardStatusTheme,
   extractCardFields,
 } from '../constants/cards';
 import { isCardDue } from '../services/ankiScheduler';
 import { useStudyNavigation } from '../hooks/useStudyNavigation';
+
+const FURIGANA_STORAGE_KEY = 'jb_show_furigana';
 
 const SLIDE_CLASS_MAP = {
   'out-left': 'flashcard-slide-out-left',
@@ -45,6 +45,14 @@ export default function FlashcardView({
 }) {
   const { t } = useTranslation(['study', 'common']);
   const [isFlipped, setIsFlipped] = useState(false);
+  const [showFurigana, setShowFurigana] = useState(() => {
+    try {
+      const saved = window.localStorage.getItem(FURIGANA_STORAGE_KEY);
+      return saved === null ? true : saved === 'true';
+    } catch {
+      return true;
+    }
+  });
   const [suppressFlipTransition, setSuppressFlipTransition] = useState(false);
   const [slidePhase, setSlidePhase] = useState(null);
   const slideInTimerRef = useRef(null);
@@ -61,6 +69,15 @@ export default function FlashcardView({
   const handleToggleFlip = useCallback(() => {
     setSuppressFlipTransition(false);
     setIsFlipped((prev) => !prev);
+  }, []);
+
+  const handleToggleFurigana = useCallback((nextVal) => {
+    setShowFurigana(nextVal);
+    try {
+      window.localStorage.setItem(FURIGANA_STORAGE_KEY, String(nextVal));
+    } catch {
+      // ignore storage quota errors
+    }
   }, []);
 
   const handleBeforeNavigate = useCallback(
@@ -178,24 +195,6 @@ export default function FlashcardView({
     100,
     Math.round(((activeIndex + 1) / Math.max(cards.length, 1)) * 100)
   );
-  const showStudyStatusBadge = !(isCurrentDue && displayStatus === 'unseen');
-
-  const extraCardBadges = (
-    <>
-      {showStudyStatusBadge && (
-        <Badge variant={displayStatus}>{getStudyStatusLabel(displayStatus)}</Badge>
-      )}
-      {currentSrs && currentSrs.state !== 'new' && (
-        <Badge variant={isCurrentDue ? 'due' : 'srs'}>
-          {isCurrentDue
-            ? t('study:flashcard.dueBadge')
-            : t('study:flashcard.cycleBadge', {
-                interval: currentSrs.interval_display,
-              })}
-        </Badge>
-      )}
-    </>
-  );
 
   const cardHeaderRight = (
     <>
@@ -230,7 +229,7 @@ export default function FlashcardView({
   const slideAnimClass = slidePhase ? SLIDE_CLASS_MAP[slidePhase] || '' : '';
 
   return (
-    <div className="max-w-3xl mx-auto w-full flex-1 flex flex-col justify-between gap-3.5 sm:gap-4">
+    <div className="max-w-[840px] mx-auto w-full flex-1 flex flex-col justify-between gap-3.5 sm:gap-4">
       <div className="flex-1 sm:flex-none flex flex-col gap-3 w-full">
         {/* Session Progress Header */}
         <div className="w-full flex flex-col gap-1.5">
@@ -238,12 +237,21 @@ export default function FlashcardView({
             <span className="font-medium text-slate-500">
               {t('study:flashcard.sessionProgress')}
             </span>
-            <span className="font-semibold text-slate-800 tabular-nums">
-              {t('study:flashcard.counter', {
-                current: activeIndex + 1,
-                total: cards.length,
-              })}
-            </span>
+            <div className="flex items-center gap-3 shrink-0">
+              <Toggle
+                checked={showFurigana}
+                onChange={handleToggleFurigana}
+                label={t('study:flashcard.furigana')}
+                ariaLabel={t('study:flashcard.furiganaAria')}
+                size="sm"
+              />
+              <span className="font-semibold text-slate-800 tabular-nums">
+                {t('study:flashcard.counter', {
+                  current: activeIndex + 1,
+                  total: cards.length,
+                })}
+              </span>
+            </div>
           </div>
           <div
             className="w-full h-1.5 bg-slate-200 rounded-full overflow-hidden"
@@ -269,9 +277,9 @@ export default function FlashcardView({
           suppressFlipTransition={suppressFlipTransition}
           slideAnimClass={slideAnimClass}
           animate3D
+          showFurigana={showFurigana}
           showStackLayer={cards.length > 1}
-          sceneClassName="flex-1 min-h-[524px] sm:flex-none sm:min-h-0 sm:h-[440px]"
-          extraBadges={extraCardBadges}
+          sceneClassName="flex-1 min-h-[524px] sm:flex-none sm:min-h-0 sm:h-[484px]"
           headerRight={cardHeaderRight}
           frontHint={
             <p className="text-xs text-slate-400 flex items-center justify-center gap-1.5 mt-1">
@@ -282,7 +290,6 @@ export default function FlashcardView({
               <span>{t('study:flashcard.flipHintAfter')}</span>
             </p>
           }
-          backAudioControl={<AudioPlayer text={speakText} />}
           backFooter={
             <ReviewRating
               currentStatus={currentStatus}

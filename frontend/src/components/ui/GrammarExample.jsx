@@ -2,7 +2,11 @@ import React from 'react';
 import RubyText from './RubyText';
 import AudioPlayer from './AudioPlayer';
 
-export default function GrammarExample({ example = '', index }) {
+export default function GrammarExample({
+  example = '',
+  index,
+  showFurigana = true,
+}) {
   if (!example) return null;
 
   const cleaned = example.replace(/^(?:VD|Ex|Example)\s*\d*\s*[:：]\s*/i, '').trim();
@@ -24,24 +28,25 @@ export default function GrammarExample({ example = '', index }) {
   }
 
   return (
-    <div className="bg-slate-50 border border-slate-200 rounded-surface p-4 flex flex-col gap-2">
-      <div className="flex items-start justify-between gap-3">
-        <div className="text-slate-900 text-sm sm:text-base leading-relaxed font-jp">
+    <div className="pl-3.5 pr-0.5 py-1.5 border-l-2 border-slate-200 flex items-start justify-between gap-3">
+      <div className="min-w-0 flex-1 flex flex-col gap-1">
+        <div className="text-slate-800 text-sm sm:text-[15px] leading-relaxed font-jp">
           {typeof index === 'number' && (
-            <strong className="text-sky-700 mr-1.5 font-sans font-semibold tabular-nums">
+            <span className="text-xs font-medium text-slate-400 mr-1.5 font-sans tabular-nums">
               {index + 1}.
-            </strong>
+            </span>
           )}
-          <RubyText text={japanesePart} />
+          <RubyText text={japanesePart} showFurigana={showFurigana} />
         </div>
-        <AudioPlayer text={japanesePart} compact />
+
+        {translationPart && (
+          <div className="text-xs sm:text-sm text-slate-500 leading-relaxed">
+            {translationPart}
+          </div>
+        )}
       </div>
 
-      {translationPart && (
-        <div className="text-xs sm:text-sm text-slate-600 pl-4 border-l-2 border-sky-200">
-          {translationPart}
-        </div>
-      )}
+      <AudioPlayer text={japanesePart} iconOnly className="shrink-0 mt-0.5" />
     </div>
   );
 }

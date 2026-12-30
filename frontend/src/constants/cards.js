@@ -38,31 +38,31 @@ export const JLPT_PILL_OPTIONS = [
     value: 'N5',
     label: 'N5',
     inactiveClassName:
-      'bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100/80',
+      'bg-emerald-50 text-emerald-800 border-transparent hover:bg-emerald-100/80 font-medium',
   },
   {
     value: 'N4',
     label: 'N4',
     inactiveClassName:
-      'bg-teal-50 text-teal-800 border-teal-200 hover:bg-teal-100/80',
+      'bg-teal-50 text-teal-800 border-transparent hover:bg-teal-100/80 font-medium',
   },
   {
     value: 'N3',
     label: 'N3',
     inactiveClassName:
-      'bg-sky-50 text-sky-800 border-sky-200 hover:bg-sky-100/80',
+      'bg-blue-50 text-blue-700 border-transparent hover:bg-blue-100/80 font-medium',
   },
   {
     value: 'N2',
     label: 'N2',
     inactiveClassName:
-      'bg-violet-50 text-violet-800 border-violet-200 hover:bg-violet-100/80',
+      'bg-violet-50 text-violet-700 border-transparent hover:bg-violet-100/80 font-medium',
   },
   {
     value: 'N1',
     label: 'N1',
     inactiveClassName:
-      'bg-rose-50 text-rose-800 border-rose-200 hover:bg-rose-100/80',
+      'bg-rose-50 text-rose-700 border-transparent hover:bg-rose-100/80 font-medium',
   },
 ];
 

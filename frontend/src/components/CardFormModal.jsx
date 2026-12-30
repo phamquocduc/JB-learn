@@ -2,7 +2,7 @@ import React, { useState, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { PlusIcon } from '@heroicons/react/24/outline';
 import Modal from './ui/Modal';
-import { Button } from './common';
+import { Button, PillRadioGroup } from './common';
 import Dropdown from './ui/Dropdown';
 import Textarea from './ui/Textarea';
 import Checkbox from './ui/Checkbox';
@@ -12,7 +12,7 @@ import CardTypeSelector from './ui/CardTypeSelector';
 import CollapsibleSection from './ui/CollapsibleSection';
 import FlashcardPreview from './ui/FlashcardPreview';
 import {
-  JLPT_LEVELS,
+  JLPT_PILL_OPTIONS,
   extractCardFields,
   splitInlineReading,
   parseBulkCardsText,
@@ -234,11 +234,6 @@ export default function CardFormModal({
       })),
     ],
     [courses, t]
-  );
-
-  const levelTabs = useMemo(
-    () => JLPT_LEVELS.map((lvl) => ({ id: lvl, label: lvl })),
-    []
   );
 
   const bulkParsed = useMemo(
@@ -983,14 +978,12 @@ export default function CardFormModal({
             <span className="block text-xs font-medium text-slate-700 mb-1.5">
               {t('study:cardForm.levelLabel')}
             </span>
-            <SegmentedTabs
+            <PillRadioGroup
               size="sm"
-              variant="primary"
-              gridColsClass="grid-cols-5 w-full"
               ariaLabel={t('study:cardForm.levelLabel')}
-              activeTab={level}
+              value={level}
               onChange={setLevel}
-              tabs={levelTabs}
+              options={JLPT_PILL_OPTIONS}
             />
           </div>
         </div>
